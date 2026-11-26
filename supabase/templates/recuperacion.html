@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es-MX">
+  <body style="margin:0;padding:24px;background:#f5f8fc;font-family:Arial,Helvetica,sans-serif;color:#0f1b2d">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #d9e0e8;border-radius:12px">
+      <tr>
+        <td style="padding:28px 32px 8px">
+          <p style="margin:0;font-size:13px;letter-spacing:.04em;color:#4a5568">GRUPO TERSA · SISTEMAS</p>
+          <h1 style="margin:12px 0 0;font-size:22px;line-height:1.3">Restablece tu contraseña</h1>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:8px 32px 0;font-size:15px;line-height:1.6">
+          <p style="margin:0 0 16px">
+            Recibimos una solicitud para cambiar la contraseña de tu cuenta del inventario de equipos de
+            cómputo. Para elegir una nueva, usa el siguiente botón:
+          </p>
+          <p style="margin:0 0 24px">
+            <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:12px 20px;background:#0055a3;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold">Elegir nueva contraseña</a>
+          </p>
+          <p style="margin:0 0 16px;color:#4a5568;font-size:13px">
+            El enlace es personal y vence en una hora. Si venció, vuelve a pedirlo desde «¿Olvidaste tu
+            contraseña?». Si no lo pediste, ignora este correo: tu contraseña no cambia.
+          </p>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:16px 32px 28px;border-top:1px solid #d9e0e8;font-size:12px;color:#4a5568">
+          Correo enviado a {{ .Email }} desde el inventario de TI de Grupo Tersa.
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

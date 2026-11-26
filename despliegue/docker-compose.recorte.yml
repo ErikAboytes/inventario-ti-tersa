@@ -45,3 +45,5 @@ services:
     environment:
       GOTRUE_MAILER_TEMPLATES_INVITE: 'http://templates-server/invite.html'
       GOTRUE_MAILER_SUBJECTS_INVITE: 'Tu acceso al inventario de TI de Grupo Tersa'
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: 'http://templates-server/recovery.html'
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: 'Restablece tu contraseña del inventario de TI'
