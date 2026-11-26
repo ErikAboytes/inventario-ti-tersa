@@ -3,6 +3,9 @@
 -- Cada fallo lanza una excepción «FALLA: …»; si todo pasa, la última consulta devuelve 'OK'.
 begin;
 
+-- Las marcas que usan estas pruebas: en una base recién creada el catálogo está vacío.
+insert into public.marcas (nombre) values ('HP'), ('Apple') on conflict do nothing;
+
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000006a1', 'admin.e6@ejemplo.test'),
   ('00000000-0000-4000-8000-0000000006b2', 'lector.e6@ejemplo.test');
