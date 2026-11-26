@@ -8,6 +8,22 @@ resultados de cada fase se registran en la bitácora de despliegue (Claude Docs)
 | --- | --- |
 | `preparar-servidor.sh` | Fase 1: actualizaciones, zona horaria, swap de 2 GiB y Docker. `sudo bash preparar-servidor.sh` |
 | `docker-compose.recorte.yml` | Fase 2: deja solo base de datos, Auth, PostgREST, funciones, gateway y plantillas de correo |
+| `Caddyfile` | Fase 4: HTTPS, la página y solo `/auth/v1`, `/rest/v1` y `/functions/v1` en un mismo nombre |
+
+## Caddy y la página
+
+```sh
+mkdir -p ~/caddy/dist   # aquí va el contenido de dist/
+docker run -d --name caddy --restart unless-stopped --network host -e DOMINIO=<dominio> \
+  -v ~/caddy/Caddyfile:/etc/caddy/Caddyfile:ro -v ~/caddy/dist:/srv:ro \
+  -v caddy_data:/data -v caddy_config:/config caddy:2-alpine
+```
+
+La página se compila en la computadora con un `.env.production.local` temporal (`VITE_SUPABASE_URL` y
+`VITE_URL_PUBLICA` = `https://<dominio>`, `VITE_SUPABASE_PUBLISHABLE_KEY` = la del `.env` del servidor), se copia
+`dist/` a `~/caddy/dist/` y se borra el `.env.production.local`. Al cambiar de dominio: `-e DOMINIO`, las URL del
+`.env` de Supabase (`sh run.sh recreate auth`) y una compilación nueva. Las etiquetas QR llevan el dominio, así que
+se imprimen solo con el definitivo.
 
 ## Supabase recortado
 
