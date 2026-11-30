@@ -18,13 +18,13 @@ ENSENADA PLAZA,1,Tersa Ensenada Plaza,sucursal,
 ENSENADA VOLUMEN,2,Tersa Ensenada Volumen,sucursal,
 FORJADORES,2,Tersa Forjadores,sucursal,
 GUADALAJARA,1,Tersa Guadalajara,sucursal,
-HERMOSILLO,1,Tersa Hermosillo,sucursal,
-INV. CABOS RENAULT CAJA0020,3,Almacén Renault Los Cabos,almacen,CAJA0020
-INV. JAC CABOS SAN LUCAS,5,Almacén JAC Cabos San Lucas,almacen,
+HERMOSILLO,1,Tersa Periférico,sucursal,
+INV. CABOS RENAULT CAJA0020,3,Almacén Renault San José del Cabo,almacen,Caja 20
+INV. JAC CABOS SAN LUCAS,5,Almacén JAC Cabo San Lucas,almacen,
 LA PAZ ABASOLO,1,Tersa Abasolo,sucursal,
 LA PAZ FORJADORES,1,Tersa Forjadores,sucursal,
 LAZARO CARDENAS,1,Tersa Lázaro Cárdenas,sucursal,
-Llantas - Director LNavarro,1,Tersa Llantas,sucursal,Dirección
+Llantas - Director LNavarro,1,Corporativo Vía Rápida,corporativo,Dirección
 MOCHIS ROSALES,1,Tersa Mochis Rosales,sucursal,
 MONTERREY,2,Tersa Monterrey,sucursal,
 MONTERREY SAN PEDRO,3,Tersa Monterrey San Pedro,sucursal,
@@ -33,14 +33,14 @@ Minatitlán Veracruz,1,Minatitlán Veracruz,externo,
 NO LOCALIZADA,1,,,
 NO LOCALIZADO,455,,,
 OFICINA SISTEMAS,5,Almacén Sistemas,almacen,Oficina
-OFICINAS OTAY,1,Tersa Otay Oficinas,sucursal,
+OFICINAS OTAY,1,Tersa Otay Oficinas,corporativo,
 PENDIENTE ENCONTRAR,1,,,
 PERIFERICO,1,Tersa Periférico,sucursal,
 PERIFERICO VOLUMEN,1,Tersa Periférico Volumen,sucursal,
 PEUGEOT TIJUANA,1,Peugeot Tijuana,sucursal,
 RECOLECCION RENAULT HERMOSILLO.,1,Renault Hermosillo,sucursal,Recolección
 RENAUL OBREGON,1,Renault Obregón,sucursal,
-RENAULT CABOS,2,Renault Cabos,sucursal,
+RENAULT CABOS,2,Renault San José del Cabo,sucursal,
 RENAULT ENSENADA,3,Renault Ensenada,sucursal,
 RENAULT HERMOSILLO,20,Renault Hermosillo,sucursal,
 RENAULT MEXICALI,1,Renault Mexicali,sucursal,
@@ -55,7 +55,7 @@ ROSARITO,1,Tersa Rosarito,sucursal,
 Renault-HMO-CAJA,1,Renault Hermosillo,sucursal,Caja
 Renault-Obregon RECEPCION,1,Renault Obregón,sucursal,Recepción
 Renault-TJ RecepcionVR,1,Renault Tijuana,sucursal,Recepción VR
-SAN JOSE DEL CABO-TERSA LLANTAS,1,Tersa Llantas San José del Cabo,sucursal,
+SAN JOSE DEL CABO-TERSA LLANTAS,1,Tersa San José del Cabo,sucursal,
 SAN QUINTIN,1,Tersa San Quintín,sucursal,
 SERVIDOR CONPAQi,1,,,
 SISTEMAS,1,Almacén Sistemas,almacen,
@@ -63,31 +63,31 @@ STOCK SIST. CAJON PRACT.,4,Almacén Sistemas,almacen,Cajón Practicante
 STOCK SIST. CAJON PRACTIC.,2,Almacén Sistemas,almacen,Cajón Practicante
 STOCK SIST.CAJON PRACTIC.,1,Almacén Sistemas,almacen,Cajón Practicante
 STOCK SISTEMAS,1,Almacén Sistemas,almacen,
-STOCK SISTEMAS CAJA 002,1,Almacén Sistemas,almacen,Caja 002
-STOCK SISTEMAS CAJA CARTON03,5,Almacén Sistemas,almacen,Caja Cartón 03
-STOCK SISTEMAS CAJA004,4,Almacén Sistemas,almacen,Caja004
-STOCK SISTEMAS CAJA008,1,Almacén Sistemas,almacen,Caja008
-STOCK SISTEMAS CAJA01,4,Almacén Sistemas,almacen,Caja01
-STOCK SISTEMAS CAJA02,6,Almacén Sistemas,almacen,Caja02
-STOCK SISTEMAS CAJA03,6,Almacén Sistemas,almacen,Caja03
-STOCK SISTEMAS CAJA04,5,Almacén Sistemas,almacen,Caja04
-STOCK SISTEMAS CAJA06,5,Almacén Sistemas,almacen,Caja06
-STOCK SISTEMAS CAJA07,5,Almacén Sistemas,almacen,Caja07
-STOCK SISTEMAS CAJA08,6,Almacén Sistemas,almacen,Caja08
-STOCK SISTEMAS CAJA09,3,Almacén Sistemas,almacen,Caja09
-STOCK SISTEMAS CAJA10,25,Almacén Sistemas,almacen,Caja10
-STOCK SISTEMAS CAJA11,13,Almacén Sistemas,almacen,Caja11
-STOCK SISTEMAS CAJA12,16,Almacén Sistemas,almacen,Caja12
-STOCK SISTEMAS CAJA14,3,Almacén Sistemas,almacen,Caja14
-STOCK SISTEMAS CAJA15,6,Almacén Sistemas,almacen,Caja15
-STOCK SISTEMAS CAJA16,22,Almacén Sistemas,almacen,Caja16
-STOCK SISTEMAS CAJA17,3,Almacén Sistemas,almacen,Caja17
-STOCK SISTEMAS CAJA18,5,Almacén Sistemas,almacen,Caja18
-STOCK SISTEMAS CAJA19,5,Almacén Sistemas,almacen,Caja19
-STOCK SISTEMAS CAJA20,6,Almacén Sistemas,almacen,Caja20
-STOCK SISTEMAS CAJA21,3,Almacén Sistemas,almacen,Caja21
-STOCK SISTEMAS CAJA22,4,Almacén Sistemas,almacen,Caja22
-STOCK SISTEMAS CAJA23,14,Almacén Sistemas,almacen,Caja23
+STOCK SISTEMAS CAJA 002,1,Almacén Sistemas,almacen,Caja 02
+STOCK SISTEMAS CAJA CARTON03,5,Almacén Sistemas,almacen,Cartón 03
+STOCK SISTEMAS CAJA004,4,Almacén Sistemas,almacen,Caja 04
+STOCK SISTEMAS CAJA008,1,Almacén Sistemas,almacen,Caja 08
+STOCK SISTEMAS CAJA01,4,Almacén Sistemas,almacen,Caja 01
+STOCK SISTEMAS CAJA02,6,Almacén Sistemas,almacen,Caja 02
+STOCK SISTEMAS CAJA03,6,Almacén Sistemas,almacen,Caja 03
+STOCK SISTEMAS CAJA04,5,Almacén Sistemas,almacen,Caja 04
+STOCK SISTEMAS CAJA06,5,Almacén Sistemas,almacen,Caja 06
+STOCK SISTEMAS CAJA07,5,Almacén Sistemas,almacen,Caja 07
+STOCK SISTEMAS CAJA08,6,Almacén Sistemas,almacen,Caja 08
+STOCK SISTEMAS CAJA09,3,Almacén Sistemas,almacen,Caja 09
+STOCK SISTEMAS CAJA10,25,Almacén Sistemas,almacen,Caja 10
+STOCK SISTEMAS CAJA11,13,Almacén Sistemas,almacen,Caja 11
+STOCK SISTEMAS CAJA12,16,Almacén Sistemas,almacen,Caja 12
+STOCK SISTEMAS CAJA14,3,Almacén Sistemas,almacen,Caja 14
+STOCK SISTEMAS CAJA15,6,Almacén Sistemas,almacen,Caja 15
+STOCK SISTEMAS CAJA16,22,Almacén Sistemas,almacen,Caja 16
+STOCK SISTEMAS CAJA17,3,Almacén Sistemas,almacen,Caja 17
+STOCK SISTEMAS CAJA18,5,Almacén Sistemas,almacen,Caja 18
+STOCK SISTEMAS CAJA19,5,Almacén Sistemas,almacen,Caja 19
+STOCK SISTEMAS CAJA20,6,Almacén Sistemas,almacen,Caja 20
+STOCK SISTEMAS CAJA21,3,Almacén Sistemas,almacen,Caja 21
+STOCK SISTEMAS CAJA22,4,Almacén Sistemas,almacen,Caja 22
+STOCK SISTEMAS CAJA23,14,Almacén Sistemas,almacen,Caja 23
 STOCK SISTEMAS CAJON,16,Almacén Sistemas,almacen,Cajón
 STOCK SISTEMAS CARTON09,11,Almacén Sistemas,almacen,Cartón 09
 STOCK SISTEMAS ESCRITORIO,2,Almacén Sistemas,almacen,Escritorio
@@ -97,7 +97,7 @@ STOCK SISTEMAS OFICINA,1,Almacén Sistemas,almacen,Oficina
 STOCK SISTEMAS OFICINAS,1,Almacén Sistemas,almacen,Oficinas
 STOCK SISTEMAS PRACTICANTE,12,Almacén Sistemas,almacen,Practicante
 STOCK SISTEMAS SITE,3,Almacén Sistemas,almacen,Site
-TEPIC Mayoreo,1,Tersa Tepic Mayoreo,sucursal,
+TEPIC Mayoreo,1,Tersa Tepic Volumen,sucursal,
 TERS ABASOLO VOLUMEN,1,Tersa Abasolo Volumen,sucursal,
 TERSA,2,,,
 TERSA ABASOLO,12,Tersa Abasolo,sucursal,
@@ -108,9 +108,9 @@ TERSA Av. Mexico,1,Tersa Av. México,sucursal,
 TERSA BENITEZ,5,Tersa Benítez,sucursal,
 TERSA BENITO JUAREZ,8,Tersa Benito Juárez,sucursal,
 TERSA BLVD,10,Tersa Blvd,sucursal,
-TERSA CABO,4,Tersa Cabo,sucursal,
+TERSA CABO,4,Tersa San José del Cabo,sucursal,
 TERSA CABORCA,1,Tersa Caborca,sucursal,
-TERSA CABOS,5,Tersa Cabos,sucursal,
+TERSA CABOS,5,Tersa San José del Cabo,sucursal,
 TERSA CALLE 9,9,Tersa Calle 9,sucursal,
 TERSA CALLE9,3,Tersa Calle 9,sucursal,
 TERSA CONSTITUCION,6,Tersa Constitución,sucursal,
@@ -130,19 +130,19 @@ TERSA INSURGENTES,8,Tersa Insurgentes,sucursal,
 TERSA JUSTO SIERRA,5,Tersa Justo Sierra,sucursal,
 TERSA JUSTOSIERRA,1,Tersa Justo Sierra,sucursal,
 TERSA LA MESA,21,Tersa La Mesa,sucursal,
-TERSA LA PAZ MAYOREO,2,Tersa La Paz Mayoreo,sucursal,
+TERSA LA PAZ MAYOREO,2,Tersa La Paz Volumen,sucursal,
 TERSA LA PAZ VOL.,1,Tersa La Paz Volumen,sucursal,
 TERSA LA PAZ VOLUMEN,2,Tersa La Paz Volumen,sucursal,
 TERSA LAZARO,1,Tersa Lázaro Cárdenas,sucursal,
 TERSA LAZARO CARDENAS,5,Tersa Lázaro Cárdenas,sucursal,
 TERSA LIENZO CHARRO,8,Tersa Lienzo Charro,sucursal,
-TERSA LLANTAS CABOS LUCAS,1,Tersa Llantas Cabos San Lucas,sucursal,
-TERSA LLANTAS CABOS SAN LUCAS,1,Tersa Llantas Cabos San Lucas,sucursal,
-TERSA LLANTAS OTAY,2,Tersa Llantas Otay,sucursal,
+TERSA LLANTAS CABOS LUCAS,1,Tersa San Lucas,sucursal,
+TERSA LLANTAS CABOS SAN LUCAS,1,Tersa San Lucas,sucursal,
+TERSA LLANTAS OTAY,2,Tersa Otay,sucursal,
 TERSA LOPEZ MATEOS,21,Tersa López Mateos,sucursal,
-TERSA LOPEZ MEXICALI,2,Tersa López Mexicali,sucursal,
+TERSA LOPEZ MEXICALI,2,Tersa López Mateos,sucursal,
 TERSA LORETO,7,Tersa Loreto,sucursal,
-TERSA LOS CABOS,2,Tersa Los Cabos,sucursal,
+TERSA LOS CABOS,2,Tersa San José del Cabo,sucursal,
 TERSA MAZATLAN,6,Tersa Mazatlán,sucursal,
 TERSA MEXICALI VOLUMEN,3,Tersa Mexicali Volumen,sucursal,
 TERSA MOCHIS,6,Tersa Mochis,sucursal,
@@ -158,7 +158,7 @@ TERSA OBREGON,11,Tersa Obregón,sucursal,
 TERSA OBREGON PLNA,2,Tersa Obregón PLNA,sucursal,
 TERSA OBREGON VOLUMEN,2,Tersa Obregón Volumen,sucursal,
 TERSA OTAY,9,Tersa Otay,sucursal,
-TERSA OTAY OFICINAS,39,Tersa Otay Oficinas,sucursal,
+TERSA OTAY OFICINAS,39,Tersa Otay Oficinas,corporativo,
 TERSA Otay,1,Tersa Otay,sucursal,
 TERSA PATRIA,5,Tersa Patria,sucursal,
 TERSA PERIFERICO,13,Tersa Periférico,sucursal,
@@ -166,29 +166,29 @@ TERSA PERIFERICO CEDIS,1,Tersa Periférico CEDIS,sucursal,
 TERSA PERIFERICO-EN RES.,5,Tersa Periférico,sucursal,En resguardo
 TERSA PERIFERICO-EN RESG.,5,Tersa Periférico,sucursal,En resguardo
 TERSA PERIFERICO-Resg.,1,Tersa Periférico,sucursal,En resguardo
-TERSA PLAZA,7,Tersa Plaza,sucursal,
+TERSA PLAZA,7,Tersa Ensenada Plaza,sucursal,
 TERSA RENOVADORA,8,Tersa Renovadora,sucursal,
 TERSA RIO,10,Tersa Río,sucursal,
 TERSA RMichel,1,Tersa R. Michel,sucursal,
 TERSA ROSARITO,4,Tersa Rosarito,sucursal,
 TERSA SAN LUCAS,4,Tersa San Lucas,sucursal,
-TERSA SAN PEDRO,2,Tersa San Pedro,sucursal,
+TERSA SAN PEDRO,2,Tersa Monterrey San Pedro,sucursal,
 TERSA SAN QUINTIN,3,Tersa San Quintín,sucursal,
 TERSA SANTA LUCIA,6,Tersa Santa Lucía,sucursal,
 TERSA SJC,2,Tersa San José del Cabo,sucursal,
 TERSA TECATE,15,Tersa Tecate,sucursal,
 TERSA TEPIC,11,Tersa Tepic,sucursal,
 TERSA TEPIC LIBRAMIENTO,9,Tersa Tepic Libramiento,sucursal,
-TERSA TEPIC MAYOREO,7,Tersa Tepic Mayoreo,sucursal,
+TERSA TEPIC MAYOREO,7,Tersa Tepic Volumen,sucursal,
 TERSA TIJUANA,1,Tersa Tijuana,sucursal,
 TERSA TORREON,5,Tersa Torreón,sucursal,
 TERSA TORREON MAYOREO,2,Tersa Torreón Mayoreo,sucursal,
 TERSA VOLUMEN MXL,1,Tersa Mexicali Volumen,sucursal,
-TERSA VOLUMEN TIJUANA,13,Tersa Volumen Tijuana,sucursal,
+TERSA VOLUMEN TIJUANA,13,Tersa Otay Volumen,sucursal,
 TERSA ZACATECAS,1,Tersa Zacatecas,sucursal,
 TERSA-MOCHIS,1,Tersa Mochis,sucursal,
 TERSA-MOCHIS GAXIOLA,1,Tersa Mochis Gaxiola,sucursal,
 TERSA-SAN QUINTIN,1,Tersa San Quintín,sucursal,
-TERSA24- LOS CABOS,1,Tersa Los Cabos,sucursal,
+TERSA24- LOS CABOS,1,Tersa San José del Cabo,sucursal,
 TERSATEPIC LIBRAMIENTO,1,Tersa Tepic Libramiento,sucursal,
 VALLE BIBB FUNDACION,1,Fundación Valle Bibb,externo,

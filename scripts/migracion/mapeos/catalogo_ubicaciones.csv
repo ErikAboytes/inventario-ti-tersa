@@ -1,0 +1,82 @@
+﻿nombre,tipo,ciudad,estado_republica,unidad_negocio
+Almacén JAC Cabo San Lucas,almacen,Cabo San Lucas,Baja California Sur,Tersa Autos
+Almacén Renault San José del Cabo,almacen,San José del Cabo,Baja California Sur,Tersa Autos
+Almacén Sistemas,almacen,Tijuana,Baja California,Corporativo
+Corporativo Vía Rápida,corporativo,Tijuana,Baja California,Corporativo
+DFAC Tijuana Vía Rápida,sucursal,Tijuana,Baja California,Tersa Autos
+Fundación Valle Bibb,externo,Tijuana,Baja California,
+Minatitlán Veracruz,externo,Minatitlán,Veracruz,
+Peugeot Tijuana,sucursal,Tijuana,Baja California,Tersa Autos
+Renault Ensenada,sucursal,Ensenada,Baja California,Tersa Autos
+Renault Hermosillo,sucursal,Hermosillo,Sonora,Tersa Autos
+Renault Mexicali,sucursal,Mexicali,Baja California,Tersa Autos
+Renault Obregón,sucursal,Ciudad Obregón,Sonora,Tersa Autos
+Renault San José del Cabo,sucursal,San José del Cabo,Baja California Sur,Tersa Autos
+Renault Tijuana,sucursal,Tijuana,Baja California,Tersa Autos
+Tersa Abasolo,sucursal,La Paz,Baja California Sur,Tersa Llantas
+Tersa Abasolo Volumen,sucursal,La Paz,Baja California Sur,Tersa Llantas
+Tersa Apoyo Zona 69,sucursal,,,Tersa Llantas
+Tersa Autos,sucursal,,,Tersa Autos
+Tersa Av. México,sucursal,Guadalajara,Jalisco,Tersa Llantas
+Tersa Benito Juárez,sucursal,Mexicali,Baja California,Tersa Llantas
+Tersa Benítez,sucursal,Tijuana,Baja California,Tersa Llantas
+Tersa Blvd,sucursal,Tijuana,Baja California,Tersa Llantas
+Tersa Caborca,sucursal,Caborca,Sonora,Tersa Llantas
+Tersa Calle 9,sucursal,Ensenada,Baja California,Tersa Llantas
+Tersa Constitución,sucursal,Ciudad Constitución,Baja California Sur,Tersa Llantas
+Tersa Cortez,sucursal,Ensenada,Baja California,Tersa Llantas
+Tersa Cuauhtémoc,sucursal,Tijuana,Baja California,Tersa Llantas
+Tersa Culiacán,sucursal,Culiacán,Sinaloa,Tersa Llantas
+Tersa Culiacán Volumen,sucursal,Culiacán,Sinaloa,Tersa Llantas
+Tersa Encinas,sucursal,Hermosillo,Sonora,Tersa Llantas
+Tersa Ensenada Plaza,sucursal,Ensenada,Baja California,Tersa Llantas
+Tersa Ensenada Volumen,sucursal,Ensenada,Baja California,Tersa Llantas
+Tersa Expo GDL,sucursal,Guadalajara,Jalisco,Tersa Llantas
+Tersa Forjadores,sucursal,La Paz,Baja California Sur,Tersa Llantas
+Tersa Guadalajara,sucursal,Guadalajara,Jalisco,Tersa Llantas
+Tersa Insurgentes,sucursal,Tijuana,Baja California,Tersa Llantas
+Tersa Justo Sierra,sucursal,Mexicali,Baja California,Tersa Llantas
+Tersa La Mesa,sucursal,Tijuana,Baja California,Tersa Llantas
+Tersa La Paz Volumen,sucursal,La Paz,Baja California Sur,Tersa Llantas
+Tersa Lienzo Charro,sucursal,Mexicali,Baja California,Tersa Llantas
+Tersa Loreto,sucursal,Loreto,Baja California Sur,Tersa Llantas
+Tersa Lázaro Cárdenas,sucursal,Mexicali,Baja California,Tersa Llantas
+Tersa López Mateos,sucursal,Mexicali,Baja California,Tersa Llantas
+Tersa MRT,sucursal,Tijuana,Baja California,Tersa Llantas
+Tersa Mazatlán,sucursal,Mazatlán,Sinaloa,Tersa Llantas
+Tersa Mexicali Volumen,sucursal,Mexicali,Baja California,Tersa Llantas
+Tersa Mochis,sucursal,Los Mochis,Sinaloa,Tersa Llantas
+Tersa Mochis Gaxiola,sucursal,Los Mochis,Sinaloa,Tersa Llantas
+Tersa Mochis Rosales,sucursal,Los Mochis,Sinaloa,Tersa Llantas
+Tersa Mochis Volumen,sucursal,Los Mochis,Sinaloa,Tersa Llantas
+Tersa Monterrey,sucursal,Monterrey,Nuevo León,Tersa Llantas
+Tersa Monterrey San Pedro,sucursal,San Pedro Garza García,Nuevo León,Tersa Llantas
+Tersa Monterrey Volumen,sucursal,Monterrey,Nuevo León,Tersa Llantas
+Tersa Morelos,sucursal,Hermosillo,Sonora,Tersa Llantas
+Tersa Morelos Obregón,sucursal,Ciudad Obregón,Sonora,Tersa Llantas
+Tersa Obregón,sucursal,Ciudad Obregón,Sonora,Tersa Llantas
+Tersa Obregón PLNA,sucursal,Ciudad Obregón,Sonora,Tersa Llantas
+Tersa Obregón Volumen,sucursal,Ciudad Obregón,Sonora,Tersa Llantas
+Tersa Otay,sucursal,Tijuana,Baja California,Tersa Llantas
+Tersa Otay Oficinas,corporativo,Tijuana,Baja California,Corporativo
+Tersa Otay Volumen,sucursal,Tijuana,Baja California,Tersa Llantas
+Tersa Patria,sucursal,Guadalajara,Jalisco,Tersa Llantas
+Tersa Periférico,sucursal,Hermosillo,Sonora,Tersa Llantas
+Tersa Periférico CEDIS,sucursal,Hermosillo,Sonora,Tersa Llantas
+Tersa Periférico Volumen,sucursal,Hermosillo,Sonora,Tersa Llantas
+Tersa R. Michel,sucursal,Guadalajara,Jalisco,Tersa Llantas
+Tersa Renovadora,sucursal,Tijuana,Baja California,Tersa Llantas
+Tersa Rosarito,sucursal,Rosarito,Baja California,Tersa Llantas
+Tersa Río,sucursal,Tijuana,Baja California,Tersa Llantas
+Tersa San José del Cabo,sucursal,San José del Cabo,Baja California Sur,Tersa Llantas
+Tersa San Lucas,sucursal,Cabo San Lucas,Baja California Sur,Tersa Llantas
+Tersa San Quintín,sucursal,San Quintín,Baja California,Tersa Llantas
+Tersa Santa Lucía,sucursal,Ensenada,Baja California,Tersa Llantas
+Tersa Tecate,sucursal,Tecate,Baja California,Tersa Llantas
+Tersa Tepic,sucursal,Tepic,Nayarit,Tersa Llantas
+Tersa Tepic Libramiento,sucursal,Tepic,Nayarit,Tersa Llantas
+Tersa Tepic Volumen,sucursal,Tepic,Nayarit,Tersa Llantas
+Tersa Tijuana,sucursal,Tijuana,Baja California,Tersa Llantas
+Tersa Torreón,sucursal,Torreón,Coahuila,Tersa Llantas
+Tersa Torreón Mayoreo,sucursal,Torreón,Coahuila,Tersa Llantas
+Tersa Zacatecas,sucursal,Zacatecas,Zacatecas,Tersa Llantas

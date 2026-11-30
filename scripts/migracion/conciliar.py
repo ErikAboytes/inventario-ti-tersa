@@ -7,7 +7,9 @@ Compara la BD (la enlazada o la de --db-url) contra lo que generó extraer.py:
 3. muestreo de 20 series al azar contra el Excel (estado, ubicación, colaborador);
 4. ningún valor de la columna LogMeIn aparece en la carga (se leen solo para compararlos; no se imprimen);
 5. cuántos equipos quedaron con procesador, RAM, almacenamiento, gráfica y sistema operativo;
-6. carga.sql no contiene credenciales («u:admin p:…», «admin, tersa…») copiadas en otras columnas.
+6. carga.sql no contiene credenciales («u:admin p:…», «admin, tersa…») copiadas en otras columnas;
+7. catálogos: las ubicaciones (con su ciudad y estado) y las unidades de negocio son las de mapeos/catalogo_*.csv,
+   y los colaboradores por unidad coinciden con colaboradores.csv.
 
 Uso:
     python scripts/migracion/conciliar.py [--muestra 20] [--semilla N] [--db-url URL]
@@ -26,7 +28,7 @@ import sys
 
 import openpyxl
 
-from extraer import CONSOLIDADO, CREDENCIAL, ORIGINAL, SALIDA, clave, hoja_como_dicts, limpio
+from extraer import CONSOLIDADO, CREDENCIAL, ORIGINAL, SALIDA, clave, hoja_como_dicts, leer_csv, limpio
 
 
 def filas_de_salida(salida: str) -> list[dict]:
@@ -174,6 +176,29 @@ def main():
     credenciales = len(CREDENCIAL.findall(carga))
     print(f"\nCredenciales\n  {'✓' if credenciales == 0 else '✗'} {credenciales} en carga.sql")
     ok &= credenciales == 0
+
+    # 7. Catálogos oficiales (mapeos/catalogo_*.csv): mismos nombres, ciudad y estado; colaboradores por unidad.
+    oficial = {(r["nombre"], r["ciudad"], r["estado_republica"]) for r in leer_csv("catalogo_ubicaciones.csv")}
+    en_bd = {(f["nombre"], f["ciudad"], f["estado"]) for f in consulta(
+        "select nombre, coalesce(ciudad,'') ciudad, coalesce(estado_republica,'') estado from ubicaciones", args.db_url)}
+    print("\nCatálogos")
+    for titulo, faltan, sobran in (
+        ("Ubicaciones", oficial - en_bd, en_bd - oficial),
+        ("Unidades de negocio", {r["nombre"] for r in leer_csv("catalogo_unidades.csv")} -
+         {f["nombre"] for f in consulta("select nombre from unidades_negocio", args.db_url)}, set()),
+    ):
+        print(f"  {'✓' if not (faltan or sobran) else '✗'} {titulo}: {len(faltan)} faltan · {len(sobran)} de más")
+        for x in sorted(faltan)[:5]:
+            print(f"      falta {x}")
+        for x in sorted(sobran)[:5]:
+            print(f"      de más {x}")
+        ok &= not (faltan or sobran)
+    with (SALIDA / "colaboradores.csv").open(encoding="utf-8-sig") as f:
+        por_unidad = collections.Counter(c["unidad_negocio"] or "Sin unidad" for c in csv.DictReader(f))
+    real = {f["unidad"]: f["n"] for f in consulta(
+        "select coalesce(u.nombre,'Sin unidad') unidad, count(*)::int n from colaboradores c "
+        "left join unidades_negocio u on u.id = c.unidad_negocio_id group by 1", args.db_url)}
+    ok &= comparar("Colaboradores por unidad de negocio", por_unidad, real)
 
     print("\nResultado:", "CONCILIADO" if ok else "CON DIFERENCIAS")
     return 0 if ok else 1

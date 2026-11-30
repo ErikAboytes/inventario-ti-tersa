@@ -80,7 +80,27 @@ export function useGuardarColaborador() {
     },
     onSuccess: (_id, { id }) => {
       queryClient.invalidateQueries({ queryKey: ['colaboradores'] })
+      queryClient.invalidateQueries({ queryKey: ['opciones', 'puestos'] })
       if (id) queryClient.invalidateQueries({ queryKey: ['colaborador', id] })
+    },
+  })
+}
+
+/** Puestos ya registrados, para sugerirlos y no volver a capturar variantes («Gerente de Tienda»). */
+export function usePuestos() {
+  return useQuery({
+    queryKey: ['opciones', 'puestos'],
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<string[]> => {
+      const { data, error } = await supabase
+        .from('colaboradores')
+        .select('puesto')
+        .not('puesto', 'is', null)
+        .limit(5000)
+      if (error) throw error
+      return [...new Set(data.map((f) => f.puesto).filter((p): p is string => Boolean(p)))].sort(
+        (a, b) => a.localeCompare(b, 'es'),
+      )
     },
   })
 }

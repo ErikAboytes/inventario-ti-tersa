@@ -30,7 +30,7 @@ lee de ahí solo lo que no puede deducir por sí mismo:
 |---|---|---|
 | Procesador, Tarjeta gráfica, Memoria RAM (GB), Almacenamiento, Sistema operativo | `equipos.cpu`, `gpu`, `ram_gb`, `almacenamiento`, `sistema_operativo` | Reporte de inventario de hardware de **LogMeIn Central** (327 equipos, dato medido); si el equipo no aparece, lo escrito en la Descripción |
 | Modelo exacto (LogMeIn) | `equipos.modelo` (manda sobre `mapeos/modelos.csv`) | Modelo del BIOS normalizado con las reglas de `sugerir_modelo()` («HP ProDesk 400 G5 Desktop Mini» → «ProDesk 400 G5») |
-| Ciudad (sistema), Estado de la República | `ubicaciones.ciudad`, `estado_republica` | Columna Ciudad normalizada; por ubicación gana la ciudad más frecuente |
+| Ciudad (sistema), Estado de la República | Solo se comparan con el catálogo (§1.2) | Columna Ciudad normalizada; la ciudad de cada ubicación la decide `catalogo_ubicaciones.csv` |
 
 El resto de las columnas nuevas (estado, ubicación, colaborador, folio…) son la vista previa de lo que calcula
 `extraer.py` y no se vuelven a leer. Además, la v4 agrega al final 14 filas que faltaban: la operación
@@ -40,6 +40,48 @@ en LogMeIn, sin contrato ni estatus (se cargan como Pendiente).
 **Credenciales fuera de la columna LogMeIn.** 29 celdas de Usuario, Puesto, Comentarios y Ubicación traen
 «u:admin p:…» o «admin, tersa…». `extraer.py` las quita al leer cada celda y `conciliar.py` verifica que no
 quede ninguna en `carga.sql`.
+
+### 1.2 Catálogos oficiales (2026-11-30)
+
+Antes de la carga final se fijaron los catálogos en archivos versionados de `scripts/migracion/mapeos/`. La carga
+crea exactamente esos valores y reporta como incidencia lo que no esté en ellos.
+
+| Catálogo | Archivo | Resultado |
+|---|---|---|
+| Ubicaciones | `catalogo_ubicaciones.csv` (+ `ubicaciones.csv` para el texto del Excel) | 81 (antes 94), todas con tipo y unidad; ciudad y estado en 79 |
+| Unidades de negocio | `catalogo_unidades.csv` | Tersa Llantas, Tersa Autos y Corporativo; 442 de 503 colaboradores con unidad |
+| Puestos | `puestos.csv` | 144 puestos (antes ≈ 230 textos) |
+| Modelos | `catalogo_modelos.csv` (+ `modelos.csv`) | 58 modelos; 0 «Por identificar» |
+
+**Cómo se decidió cada ubicación.** Se cruzó cada ubicación con el grupo de LogMeIn de sus equipos (reporte del
+2026-11-12), que numera las tiendas. Con eso se unificaron, entre otras:
+- «Tersa Cabo», «Tersa Cabos», «Tersa Los Cabos» y «Tersa SJC» → **Tersa San José del Cabo** (tienda 24);
+- «Tersa Plaza» → Tersa Ensenada Plaza (02); «Tersa San Pedro» → Tersa Monterrey San Pedro (83);
+- «Tersa López Mexicali» → Tersa López Mateos (21); «Tersa Volumen Tijuana» → Tersa Otay Volumen (36);
+- «Tersa La Paz Mayoreo» → Tersa La Paz Volumen (39); «Tersa Tepic Mayoreo» → Tersa Tepic Volumen (44).
+
+Se usa la ciudad real (San José del Cabo, Cabo San Lucas, San Pedro Garza García), no el municipio.
+
+**Unidad de negocio.** Se deriva de la ubicación:
+- sucursales Tersa → Tersa Llantas;
+- Renault, Peugeot, JAC y DFAC → Tersa Autos;
+- Corporativo Vía Rápida, Tersa Otay Oficinas y Almacén Sistemas → Corporativo;
+- las externas (Fundación Valle Bibb, Minatitlán) quedan sin unidad.
+
+**Puestos.** Se unificaron con estas reglas:
+- mayúsculas y acentos consistentes;
+- errores corregidos (TIENRDA, ADMINSTRADOR);
+- abreviaturas expandidas (Aux., Coord., Gnt., CyC);
+- sin la ciudad pegada («Contador Monterrey» → «Contador»).
+
+Se conserva el género como viene. Los textos que no son puestos (etiquetas de LogMeIn, nombres de sucursal,
+SERVIDOR) quedan vacíos.
+
+**Modelos.** El catálogo valida cada marca y modelo. Los números de parte se resolvieron con el archivo de pedidos
+de HP (2F3X8LT = ProBook 440 G8, 3Y0Q4AA = P24v). Las «HP 250» dejaron de llamarse ProBook, como reporta el BIOS.
+Dos ProBook 440 G2 marcadas Desktop pasan a Laptop por su modelo de LogMeIn.
+
+Empresas (razón social y RFC) quedan pendientes: hay que pedírselas a Tersa.
 
 ## 2. Perfil de la hoja Consolidado
 
