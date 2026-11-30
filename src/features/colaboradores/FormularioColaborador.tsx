@@ -12,6 +12,7 @@ import {
   useGuardarColaborador,
   useOpcionesUbicaciones,
   useOpcionesUnidades,
+  usePuestos,
   type Colaborador,
 } from './datos'
 import { esquemaColaborador, TIPOS_COLABORADOR, type Valores } from './esquema'
@@ -30,6 +31,7 @@ export function FormularioColaborador({
   const empresas = useOpcionesEmpresas()
   const ubicaciones = useOpcionesUbicaciones()
   const unidades = useOpcionesUnidades()
+  const puestos = usePuestos()
   const [errorServidor, setErrorServidor] = useState<string | null>(null)
 
   const form = useForm<Valores>({
@@ -103,7 +105,19 @@ export function FormularioColaborador({
           error={e.nombre_completo?.message}
           {...form.register('nombre_completo')}
         />
-        <CampoTexto etiqueta="Puesto" error={e.puesto?.message} {...form.register('puesto')} />
+        <CampoTexto
+          etiqueta="Puesto"
+          list="sugerencias-puesto"
+          autoComplete="off"
+          ayuda="Elige uno de la lista si ya existe, para no duplicarlo con otra escritura."
+          error={e.puesto?.message}
+          {...form.register('puesto')}
+        />
+        <datalist id="sugerencias-puesto">
+          {puestos.data?.map((p) => (
+            <option key={p} value={p} />
+          ))}
+        </datalist>
         <CampoSelect
           etiqueta="Unidad de negocio"
           opciones={unidades.data ?? []}

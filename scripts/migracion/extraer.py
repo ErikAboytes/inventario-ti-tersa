@@ -307,6 +307,69 @@ def parece_puesto(comentario: str) -> bool:
     return bool(resto) and resto[0] in PALABRAS_PUESTO
 
 
+# ── Puestos (mapeos/puestos.csv) ─────────────────────────────────────────────────────────────────
+# Regla inicial para --generar-mapeos y para puestos nuevos sin mapeo; el CSV se revisa a mano.
+ABREVIATURAS_PUESTO = {
+    "AUX": "AUXILIAR", "COORD": "COORDINADOR", "GNT": "GERENTE", "GTE": "GERENTE", "ADMIN": "ADMINISTRADOR",
+    "GRAL": "GENERAL", "CYC": "CRÉDITO Y COBRANZA", "TIENRDA": "TIENDA", "TIEN": "TIENDA",
+    "ADMINSTRADOR": "ADMINISTRADOR", "VOLUMN": "VOLUMEN", "DO": "DESARROLLO ORGANIZACIONAL",
+}
+ACENTOS_PUESTO = {
+    "ALMACEN": "Almacén", "ADMINISTRACION": "Administración", "CAMION": "Camión", "CAMARAS": "Cámaras",
+    "CAPITAN": "Capitán", "COMUNICACION": "Comunicación", "CREDITO": "Crédito", "DIRECCION": "Dirección",
+    "DISENADOR": "Diseñador", "GARANTIAS": "Garantías", "GRAFICO": "Gráfico", "JURIDICO": "Jurídico",
+    "LOGISTICA": "Logística", "NOMINA": "Nómina", "NOMINAS": "Nóminas", "RECEPCION": "Recepción",
+    "TECNICO": "Técnico", "TESORERIA": "Tesorería", "VEHICULOS": "Vehículos", "CONTABILIDAD": "Contabilidad",
+}
+SIGLAS_PUESTO = {"RH", "CDN", "TMS", "TAP", "BYD", "JAC", "VW", "F&I", "CEDIS", "MRT", "TI", "SR", "JR"}
+MINUSCULAS_PUESTO = {"de", "del", "y", "a", "la", "las", "los", "e"}
+# Lugares que se pegaron al puesto; la ubicación ya se guarda aparte.
+LUGARES_PUESTO = re.compile(
+    r"\s*-?\s*\b(OTAY OFICINAS|LA PAZ ABASOLO|LA PAZ|SAN JOSE DEL CABO|AVENIDA MEXICO GDL|GDL|GUADALAJARA|MONTERREY|"
+    r"MEXICALI|TIJUANA|TJ|ENSENADA|VALLARTA)$")
+
+
+def sugerir_puesto(texto: str) -> str:
+    """«GERENTE DE TIENRDA» → «Gerente de Tienda»; «Contador Monterrey» → «Contador». '' si no parece puesto."""
+    original = limpio(texto)
+    k = clave(texto).strip(" .-")
+    if not k:
+        return ""
+    # Etiquetas de equipo copiadas de LogMeIn («23 - Contabilidad Lienzo CH MRobles», «… XRPPOS»): solo el área.
+    if re.match(r"^\d+\s*-", k) or re.search(r"XRPPOS|SERVER|GRUPOTERSA", k):
+        return "Contabilidad" if "CONTABILIDAD" in k else "Gerente" if re.search(r"\bGNT\b", k) else ""
+    if re.search(r"\bSERVIDOR\b", k) and not re.search(r"ASESOR|VENTAS", k):
+        return ""
+    k = re.sub(r"[/\\]SERVIDOR\b", "", k)
+    k = re.sub(r"^CORPO-", "", k).replace("ASISTENTE DIRECCION", "ASISTENTE DE DIRECCION")
+    # Usuario de Windows al final («Asistente Direccion SORTIZ»): en mayúsculas tras palabras en minúsculas.
+    partes = original.split()
+    if len(partes) > 2 and re.fullmatch(r"[A-ZÑ]{4,}", partes[-1]) and any(re.search(r"[a-zñ]", p) for p in partes[:-1]) \
+            and clave(partes[-1]) not in PALABRAS_PUESTO | {"SISTEMAS", "RH", "TMS", "TAP", "CDN", "BYD", "JAC"}:
+        k = k.rsplit(" ", 1)[0]
+    k = re.sub(r"\b([A-Z]+)\.", r"\1", k)
+    palabras = [ABREVIATURAS_PUESTO.get(p, p) for p in k.split()]
+    k = " ".join(palabras)
+    for _ in range(2):
+        k = LUGARES_PUESTO.sub("", k).strip(" -")
+    k = re.sub(r"\s*\d+$", "", k)  # «ASESOR DE VENTAS 2», «ASESOR DE VENTAS2»
+    k = re.sub(r"(?<=[A-Z])\d+$", "", k)
+
+    def palabra(i: int, p: str) -> str:
+        if p in SIGLAS_PUESTO:
+            return {"SR": "Sr.", "JR": "Jr."}.get(p, p)
+        if p == "HYP":
+            return "HyP"
+        if p in ACENTOS_PUESTO:
+            return ACENTOS_PUESTO[p]
+        bajo = p.lower()
+        if i and bajo in MINUSCULAS_PUESTO:
+            return bajo
+        return "/".join(s.capitalize() for s in bajo.split("/"))
+
+    return " ".join(palabra(i, p) for i, p in enumerate(k.split()))
+
+
 # ── Modelo de datos de la salida ──────────────────────────────────────────────────────────────────
 
 
@@ -357,13 +420,49 @@ class Migracion:
         self.equipos: list[Equipo] = []
         self.colaboradores: dict[str, Colaborador] = {}
         self.contratos: dict[str, dict] = {}
-        self.ubicaciones: dict[str, dict] = {}
+        self.ubicaciones: dict[str, dict] = {}  # las usadas, con los datos de catalogo_ubicaciones.csv
+        self.catalogos_cargados = False
+
+    def cargar_catalogos(self):
+        """Catálogos oficiales de mapeos/ (docs/03 §1.2): lo que no esté ahí sale como incidencia."""
+        self.catalogo_ubicaciones = {
+            r["nombre"]: {"tipo": r["tipo"], "ciudad": r["ciudad"], "estado": r["estado_republica"],
+                          "unidad": r["unidad_negocio"]}
+            for r in leer_csv("catalogo_ubicaciones.csv")
+        }
+        self.unidades = [r["nombre"] for r in leer_csv("catalogo_unidades.csv")]
+        self.catalogo_modelos = {
+            (clave(r["marca"]), clave(r["modelo"])): r["categoria"] for r in leer_csv("catalogo_modelos.csv")
+        }
+        self.puestos = {clave(r["original"]): r["puesto"] for r in leer_csv("puestos.csv")}
+        for nombre, u in self.catalogo_ubicaciones.items():
+            if u["unidad"] and u["unidad"] not in self.unidades:
+                self.incidencia("Unidad fuera de catálogo", "", f"«{nombre}» usa «{u['unidad']}», que no está en catalogo_unidades.csv")
+        self.catalogos_cargados = True
 
     def incidencia(self, tipo: str, serie: str, detalle: str, origen: str = ""):
         self.incidencias.append({"tipo": tipo, "serie": serie, "detalle": detalle, "origen": origen})
 
+    def puesto(self, texto: str, serie: str, origen: str) -> str:
+        """Puesto oficial según mapeos/puestos.csv; si no está, la regla sugerir_puesto() y una incidencia."""
+        if not limpio(texto):
+            return ""
+        k = clave(texto)
+        if k in self.puestos:
+            return self.puestos[k]
+        sugerido = sugerir_puesto(texto)
+        if sugerido:
+            self.incidencia("Puesto sin mapeo", serie, f"Se carga como «{sugerido}»; agrégalo a mapeos/puestos.csv", origen)
+        return sugerido
+
+    def unidad_de(self, c: "Colaborador") -> str:
+        """Unidad de negocio de la ubicación más frecuente del colaborador."""
+        if not c.ubicaciones:
+            return ""
+        return self.ubicaciones.get(c.ubicaciones.most_common(1)[0][0], {}).get("unidad", "")
+
     # ── Colaboradores ──
-    def colaborador(self, usuario: str, ubicacion: str, operacion: str, puesto: str) -> str:
+    def colaborador(self, usuario: str, ubicacion: str, operacion: str, puesto: str, serie: str = "", origen: str = "") -> str:
         generico = es_generico(usuario)
         nombre = limpio(usuario)
         if generico:
@@ -378,7 +477,9 @@ class Migracion:
         if not generico and acentos(nombre) > acentos(c.nombre):
             c.nombre = nombre_propio(nombre)
         if puesto and not generico:
-            c.puestos[puesto] += 1
+            oficial = self.puesto(puesto, serie, origen)  # mapeos/puestos.csv
+            if oficial:
+                c.puestos[oficial] += 1
         empresa = self.contratos.get(operacion, {}).get("empresa")
         if empresa:
             c.empresas[empresa] += 1
@@ -425,14 +526,37 @@ def especificaciones_de(m: Migracion, e: Equipo, f: dict):
             e.ram_gb = None
 
 
+def validar_modelo(m: Migracion, e: Equipo, desde_bios: bool):
+    """(marca, modelo) debe estar en catalogo_modelos.csv. Si el modelo es del BIOS y su categoría no coincide con
+    el Tipo del Excel (una ProBook marcada Desktop), manda el modelo."""
+    if e.modelo == "Por identificar":
+        return
+    categoria = m.catalogo_modelos.get((clave(e.marca), clave(e.modelo)))
+    if categoria is None:
+        m.incidencia("Modelo fuera de catálogo", e.serie, f"«{e.marca} {e.modelo}» no está en catalogo_modelos.csv", e.origen)
+        return
+    if categoria == e.categoria:
+        return
+    if desde_bios and {categoria, e.categoria} <= {"desktop", "laptop"}:
+        e.categoria = categoria
+    else:
+        m.incidencia("Tipo distinto al modelo", e.serie,
+                     f"El Excel dice {e.categoria} y «{e.modelo}» es {categoria}; se carga como {e.categoria}", e.origen)
+
+
 def ubicacion_de(m: Migracion, mapa: dict, original: str, serie: str, origen: str) -> tuple[str, str]:
     k = clave(original)
     if k not in mapa:
         m.incidencia("Ubicación sin mapeo", serie, f"«{original}» no está en mapeos/ubicaciones.csv", origen)
         return "", ""
     u = mapa[k]
-    if u["ubicacion"]:
-        m.ubicaciones.setdefault(u["ubicacion"], {"tipo": u["tipo"] or "sucursal"})
+    if u["ubicacion"] and u["ubicacion"] not in m.ubicaciones:
+        oficial = m.catalogo_ubicaciones.get(u["ubicacion"])
+        if not oficial:
+            m.incidencia("Ubicación fuera de catálogo", serie,
+                         f"«{u['ubicacion']}» (de mapeos/ubicaciones.csv) no está en catalogo_ubicaciones.csv", origen)
+            oficial = {"tipo": u["tipo"] or "sucursal", "ciudad": "", "estado": "", "unidad": ""}
+        m.ubicaciones[u["ubicacion"]] = dict(oficial)
     return u["ubicacion"], u["detalle"]
 
 
@@ -477,6 +601,8 @@ def leer_original(m: Migracion, libro) -> tuple[dict, list[dict]]:
 
 
 def procesar(m: Migracion, consolidado: list[dict], puestos: dict, otros: list[dict]):
+    if not m.catalogos_cargados:
+        m.cargar_catalogos()
     modelos = {clave(r["descripcion"]): r for r in leer_csv("modelos.csv")}
     ubic = {clave(r["original"]): r for r in leer_csv("ubicaciones.csv")}
     estados = {clave(r["estatus"]): r for r in leer_csv("estados.csv")}
@@ -512,6 +638,8 @@ def procesar(m: Migracion, consolidado: list[dict], puestos: dict, otros: list[d
         modelo_excel = e.modelo
         if modelo_bios:
             e.modelo = modelo_bios
+        categoria_excel = e.categoria
+        validar_modelo(m, e, desde_bios=bool(modelo_bios))
         especificaciones_de(m, e, f)
 
         e.operacion = clave(f.get("OPERACION"))
@@ -521,10 +649,12 @@ def procesar(m: Migracion, consolidado: list[dict], puestos: dict, otros: list[d
 
         ubic_original = limpio(f.get("UBICACION"))
         e.ubicacion, e.ubicacion_detalle = ubicacion_de(m, ubic, ubic_original, serie, origen)
-        # Ciudad y estado normalizados de la v4 → ubicaciones.ciudad / estado_republica (la más frecuente gana).
+        # Ciudad y estado los decide catalogo_ubicaciones.csv; si la fila de la v4 dice otra cosa, se avisa al final.
         lugar = (limpio(f.get("CIUDAD (SISTEMA)")), limpio(f.get("ESTADO DE LA REPUBLICA")))
         if e.ubicacion and any(lugar):
-            m.ubicaciones[e.ubicacion].setdefault("lugares", collections.Counter())[lugar] += 1
+            u = m.ubicaciones[e.ubicacion]
+            if (lugar[0] and clave(lugar[0]) != clave(u["ciudad"])) or (lugar[1] and clave(lugar[1]) != clave(u["estado"])):
+                u.setdefault("difiere", collections.Counter())[lugar] += 1
 
         estatus = limpio(f.get("ESTATUS"))
         usuario = limpio(f.get("USUARIO"))
@@ -568,7 +698,7 @@ def procesar(m: Migracion, consolidado: list[dict], puestos: dict, otros: list[d
         if not puesto and persona and parece_puesto(comentario):
             puesto = comentario
         if persona and (e.estado == "asignado" or folio):
-            e.colaborador = m.colaborador(usuario, e.ubicacion, e.operacion, puesto)
+            e.colaborador = m.colaborador(usuario, e.ubicacion, e.operacion, puesto, serie, origen)
             e.folio = folio
         elif usuario and e.estado != "apartado":
             e.notas.append(f"Último usuario registrado en el Excel: {usuario}.")
@@ -592,6 +722,8 @@ def procesar(m: Migracion, consolidado: list[dict], puestos: dict, otros: list[d
             partes.append(f"coincidencia «{coincidencia}»")
         if modelo_bios and modelo_bios != modelo_excel:
             partes.append(f"modelo «{modelo_excel}» corregido con LogMeIn")
+        if e.categoria != categoria_excel:
+            partes.append(f"tipo «{f.get('TIPO')}» corregido por el modelo")
         origen_spec = limpio(f.get("ORIGEN DE ESPECIFICACIONES"))
         if origen_spec and (e.cpu or e.ram_gb or e.almacenamiento):
             partes.append(f"especificaciones: {origen_spec}")
@@ -622,12 +754,13 @@ def procesar(m: Migracion, consolidado: list[dict], puestos: dict, otros: list[d
         else:
             m.incidencia("Descripción sin mapeo", serie, f"«{descripcion}» no está en mapeos/modelos.csv", origen)
             e.marca, e.modelo = "Por identificar", "Por identificar"
+        validar_modelo(m, e, desde_bios=False)
         ubic_original = limpio(f.get("UBICACION"))
         e.ubicacion, e.ubicacion_detalle = ubicacion_de(m, ubic, ubic_original, serie, origen)
         usuario = limpio(f.get("USUARIO"))
         if usuario and not no_es_colaborador(usuario):
             e.estado = "asignado"
-            e.colaborador = m.colaborador(usuario, e.ubicacion, "", limpio(f.get("PUESTO")))
+            e.colaborador = m.colaborador(usuario, e.ubicacion, "", limpio(f.get("PUESTO")), serie, origen)
         elif e.ubicacion.startswith("Almacén"):
             e.estado = "stock"
         else:
@@ -641,16 +774,18 @@ def procesar(m: Migracion, consolidado: list[dict], puestos: dict, otros: list[d
         if serie:
             por_serie[serie] = e
 
-    # Una ubicación guarda una sola ciudad: si sus equipos dicen otra, se avisa (ver lugar_de()).
+    # La ciudad de cada ubicación la decide el catálogo; se avisa cuando el Excel dice otra en varios equipos.
     for nombre, u in sorted(m.ubicaciones.items()):
-        lugares = u.get("lugares") or {}
-        ciudades = {c for c, _ in lugares if c}
-        estados_rep = {s for _, s in lugares if s}
-        if len(ciudades) > 1 or len(estados_rep) > 1:
-            ciudad, estado_rep = lugar_de(u)
-            detalle = " / ".join(f"{c or '—'}, {s or '—'} ({n})" for (c, s), n in lugares.most_common())
-            m.incidencia("Ubicación con varias ciudades", "",
-                         f"«{nombre}»: {detalle}; se guarda {ciudad or '—'}, {estado_rep or '—'}", "")
+        difiere = u.get("difiere")
+        if difiere:
+            detalle = " / ".join(f"{c or '—'}, {s or '—'} ({n})" for (c, s), n in difiere.most_common())
+            m.incidencia("Ciudad del Excel distinta al catálogo", "",
+                         f"«{nombre}» es {u['ciudad'] or '—'}, {u['estado'] or '—'} en el catálogo; el Excel dice {detalle}", "")
+    # Colaboradores sin unidad de negocio (sin ubicación o en una externa): el asistente de entrega la pide.
+    sin_unidad = sum(1 for c in m.colaboradores.values() if c.tipo == "persona" and not m.unidad_de(c))
+    if sin_unidad:
+        m.incidencia("Colaboradores sin unidad de negocio", "",
+                     f"{sin_unidad} personas sin ubicación o en una ubicación externa; se pide al registrar su entrega", "")
 
     # Homónimos posibles (docs/03 §8). No se fusionan solos: se reportan para decidir a mano.
     personas = sorted((c for c in m.colaboradores.values() if c.tipo == "persona"), key=lambda c: c.clave)
@@ -720,22 +855,13 @@ def valores(filas: list[list]) -> str:
 DESTINO = {"stock": "stock", "mantenimiento": "mantenimiento", "no_localizado": "no_localizado", "desactivado": "desactivado"}
 
 
-def lugar_de(u: dict) -> tuple[str, str]:
-    """(ciudad, estado) más frecuente entre los equipos de la ubicación; ('', '') si el Excel no lo trae.
-    Un dato con ciudad gana a uno que solo trae el estado («Culiacán, Sinaloa» sobre «—, Sinaloa»)."""
-    lugares = u.get("lugares") or collections.Counter()
-    solo_estado = collections.Counter({s: n for (c, s), n in lugares.items() if not c})
-    # Los equipos que solo dicen el estado respaldan a la ciudad de ese estado («Tersa Culiacán»: 8 × Sinaloa).
-    con_ciudad = collections.Counter({(c, s): n + solo_estado[s] for (c, s), n in lugares.items() if c})
-    elegido = (con_ciudad or lugares).most_common(1)
-    return elegido[0][0] if elegido else ("", "")
-
-
 def generar_sql(m: Migracion, asignaciones: list[dict], conteos: dict) -> str:
     empresas = sorted({c["empresa"] for c in m.contratos.values() if c["empresa"]})
     usadas = {e.operacion for e in m.equipos if e.operacion}
     contratos = [m.contratos[o] for o in sorted(usadas)]
     colaboradores = sorted(m.colaboradores.values(), key=lambda c: c.clave)
+    # Todo el catálogo oficial, más las ubicaciones usadas que no estén en él (ya reportadas como incidencia).
+    ubicaciones = {**m.catalogo_ubicaciones, **m.ubicaciones}
     partes = [
         "-- Generado por scripts/migracion/extraer.py el " + dt.datetime.now().isoformat(timespec="seconds"),
         "-- Carga del inventario desde el Excel (docs/03). Una sola transacción: si algo falla, no se guarda nada.",
@@ -753,25 +879,31 @@ def generar_sql(m: Migracion, asignaciones: list[dict], conteos: dict) -> str:
         + valores([[c["operacion"], c["numero"], c["empresa"], c["descripcion"], c["vencimiento"], c["estatus"]] for c in contratos])
         + "\n) v(operacion, numero, empresa, descripcion, vencimiento, estatus)\n"
         "join public.empresas em on em.clave = v.empresa\non conflict (operacion) do nothing;",
-        "\n-- Ubicaciones normalizadas (docs/03 §4), con la ciudad y el estado más frecuentes de sus equipos.",
+        "\n-- Ubicaciones oficiales (mapeos/catalogo_ubicaciones.csv, docs/03 §1.2).",
         "insert into public.ubicaciones (nombre, tipo, ciudad, estado_republica)\n"
         "select v.nombre, v.tipo, v.ciudad, v.estado from (values\n  "
-        + valores([[n, u["tipo"], *lugar_de(u)] for n, u in sorted(m.ubicaciones.items())])
+        + valores([[n, u["tipo"], u["ciudad"], u["estado"]] for n, u in sorted(ubicaciones.items())])
         + "\n) v(nombre, tipo, ciudad, estado)\nwhere not exists (select 1 from public.ubicaciones u\n"
+        "  where public.normalizar_texto(u.nombre) = public.normalizar_texto(v.nombre));",
+        "\n-- Unidades de negocio oficiales (mapeos/catalogo_unidades.csv).",
+        "insert into public.unidades_negocio (nombre)\nselect v.nombre from (values\n  "
+        + valores([[u] for u in m.unidades]) + "\n) v(nombre)\nwhere not exists (select 1 from public.unidades_negocio u\n"
         "  where public.normalizar_texto(u.nombre) = public.normalizar_texto(v.nombre));",
         "\ninsert into public.subcategorias (nombre) select 'iPad/Tablet'\n"
         "where not exists (select 1 from public.subcategorias where public.normalizar_texto(nombre) = 'ipad/tablet');",
-        "\n-- Colaboradores (personas y genéricos ligados a su sucursal, D8).",
+        "\n-- Colaboradores (personas y genéricos ligados a su sucursal, D8); la unidad es la de su ubicación.",
         "create temp table imp_colaboradores (id uuid default gen_random_uuid(), clave text primary key,\n"
-        "  nombre text, puesto text, tipo text, empresa text, ubicacion text) on commit drop;",
-        "insert into imp_colaboradores (clave, nombre, puesto, tipo, empresa, ubicacion) values\n  "
+        "  nombre text, puesto text, tipo text, empresa text, ubicacion text, unidad text) on commit drop;",
+        "insert into imp_colaboradores (clave, nombre, puesto, tipo, empresa, ubicacion, unidad) values\n  "
         + valores([[c.clave, c.nombre, (c.puestos.most_common(1)[0][0] if c.puestos else ""), c.tipo,
                     (c.empresas.most_common(1)[0][0] if c.empresas else ""),
-                    (c.ubicaciones.most_common(1)[0][0] if c.ubicaciones else "")] for c in colaboradores]) + ";",
-        "insert into public.colaboradores (id, nombre_completo, puesto, tipo, empresa_id, ubicacion_id)\n"
-        "select i.id, i.nombre, i.puesto, i.tipo, em.id, ub.id from imp_colaboradores i\n"
+                    (c.ubicaciones.most_common(1)[0][0] if c.ubicaciones else ""), m.unidad_de(c)]
+                   for c in colaboradores]) + ";",
+        "insert into public.colaboradores (id, nombre_completo, puesto, tipo, empresa_id, ubicacion_id, unidad_negocio_id)\n"
+        "select i.id, i.nombre, i.puesto, i.tipo, em.id, ub.id, un.id from imp_colaboradores i\n"
         "left join public.empresas em on em.clave = i.empresa\n"
-        "left join public.ubicaciones ub on public.normalizar_texto(ub.nombre) = public.normalizar_texto(i.ubicacion);",
+        "left join public.ubicaciones ub on public.normalizar_texto(ub.nombre) = public.normalizar_texto(i.ubicacion)\n"
+        "left join public.unidades_negocio un on public.normalizar_texto(un.nombre) = public.normalizar_texto(i.unidad);",
         "\n-- Equipos. La serie vacía la completa la BD con SINSERIE-NNNN; la empresa se toma del contrato.",
         "create temp table imp_equipos (id uuid default gen_random_uuid(), n int primary key, serie text, categoria text,\n"
         "  subcategoria text, marca text, modelo text, numero_producto text, descripcion text, operacion text,\n"
@@ -810,8 +942,9 @@ def generar_sql(m: Migracion, asignaciones: list[dict], conteos: dict) -> str:
         c = m.colaboradores[a["colaborador"]]
         activa = any(e.estado == "asignado" for e in a["equipos"])
         ubicacion = next((e.ubicacion for e in a["equipos"] if e.ubicacion), "")
+        unidad = ubicaciones.get(ubicacion, {}).get("unidad") or m.unidad_de(c)
         datos = {"nombre": c.nombre, "puesto": c.puestos.most_common(1)[0][0] if c.puestos else None,
-                 "unidad_negocio": None, "ubicacion": ubicacion or None}
+                 "unidad_negocio": unidad or None, "ubicacion": ubicacion or None}
         filas_asig.append([a["folio"], a["colaborador"], json.dumps(datos, ensure_ascii=False), not activa])
         for e in a["equipos"]:
             destino = "" if e.estado == "asignado" else DESTINO.get(e.estado, "stock")
@@ -923,9 +1056,9 @@ def main():
         SALIDA / "colaboradores.csv",
         [{"nombre": c.nombre, "tipo": c.tipo, "puesto": c.puestos.most_common(1)[0][0] if c.puestos else "",
           "empresa": c.empresas.most_common(1)[0][0] if c.empresas else "",
-          "ubicacion": c.ubicaciones.most_common(1)[0][0] if c.ubicaciones else "",
+          "ubicacion": c.ubicaciones.most_common(1)[0][0] if c.ubicaciones else "", "unidad_negocio": m.unidad_de(c),
           "variantes": " / ".join(sorted(c.variantes))} for c in sorted(m.colaboradores.values(), key=lambda c: c.clave)],
-        ["nombre", "tipo", "puesto", "empresa", "ubicacion", "variantes"],
+        ["nombre", "tipo", "puesto", "empresa", "ubicacion", "unidad_negocio", "variantes"],
     )
     escribir_csv(
         SALIDA / "asignaciones.csv",
@@ -946,17 +1079,20 @@ def main():
         f"- Equipos: **{len(m.equipos):,}** (consolidado {sum(e.origen.startswith('Consolidado') for e in m.equipos):,} · fuera de contrato {sum(e.origen.startswith('Otros') for e in m.equipos):,})",
         f"- Colaboradores: **{len(m.colaboradores):,}** ({sum(c.tipo == 'persona' for c in m.colaboradores.values()):,} personas · {sum(c.tipo == 'generico' for c in m.colaboradores.values()):,} genéricos)",
         f"- Asignaciones históricas: **{len(asignaciones):,}** ({len(activas):,} activas · {len(asignaciones) - len(activas):,} cerradas)",
-        f"- Ubicaciones: **{len(m.ubicaciones):,}** ({sum(1 for u in m.ubicaciones.values() if any(lugar_de(u))):,} con ciudad o estado) · Contratos usados: **{len({e.operacion for e in m.equipos if e.operacion}):,}**",
+        f"- Ubicaciones: **{len(m.ubicaciones):,}** usadas de {len(m.catalogo_ubicaciones):,} en el catálogo · Contratos usados: **{len({e.operacion for e in m.equipos if e.operacion}):,}**",
+        f"- Catálogos: **{len({c.puestos.most_common(1)[0][0] for c in m.colaboradores.values() if c.puestos}):,}** puestos distintos · "
+        f"unidad de negocio en **{sum(1 for c in m.colaboradores.values() if m.unidad_de(c)):,}** de {len(m.colaboradores):,} colaboradores",
         f"- Especificaciones: **{sum(1 for e in m.equipos if e.cpu or e.ram_gb or e.almacenamiento):,}** equipos con procesador, RAM o almacenamiento · credenciales quitadas de **{credenciales_quitadas}** celdas",
         f"- Incidencias: **{len(m.incidencias):,}** (ver incidencias.csv)\n",
         tabla("Por estado", collections.Counter(e.estado for e in m.equipos)),
         tabla("Por categoría", collections.Counter(e.categoria for e in m.equipos)),
         tabla("Por empresa", collections.Counter(empresa_de(e) for e in m.equipos)),
         tabla("Por condición", collections.Counter(e.condicion or "sin revisar" for e in m.equipos)),
+        tabla("Colaboradores por unidad de negocio", collections.Counter(m.unidad_de(c) or "Sin unidad" for c in m.colaboradores.values())),
         tabla("Incidencias por tipo", collections.Counter(i["tipo"] for i in m.incidencias)),
     ]
     (SALIDA / "resumen.md").write_text("\n".join(resumen), encoding="utf-8")
-    print("\n".join(resumen[:7]))
+    print("\n".join(resumen[:8]))
     print("Salida en", SALIDA)
 
 

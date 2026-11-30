@@ -52,11 +52,22 @@ Tablas revisadas a mano y versionadas (no contienen datos personales). Se abren 
 | Archivo | Qué decide |
 |---|---|
 | `estados.csv` | Estatus del Excel → estado del sistema (y motivo de desactivación) |
-| `modelos.csv` | Descripción libre → marca, modelo y número de producto (los números de parte quedan como «Por identificar») |
-| `ubicaciones.csv` | Texto de ubicación → ubicación normalizada, tipo y detalle (caja, cajón, mueble…). Vacío = sin ubicación |
+| `modelos.csv` | Descripción libre → marca, modelo y número de producto |
+| `ubicaciones.csv` | Texto de ubicación → ubicación oficial, tipo y detalle (caja, cajón, mueble…). Vacío = sin ubicación |
+| `puestos.csv` | Texto de puesto → puesto oficial («GERENTE DE TIENRDA» → «Gerente de Tienda»). Vacío = no es un puesto |
+| `catalogo_ubicaciones.csv` | **Catálogo oficial** de ubicaciones: tipo, ciudad, estado y unidad de negocio de cada una |
+| `catalogo_unidades.csv` | **Catálogo oficial** de unidades de negocio |
+| `catalogo_modelos.csv` | **Catálogo oficial** de modelos (marca, modelo, categoría) |
 
-`python scripts/migracion/extraer.py --generar-mapeos` crea con las reglas iniciales los mapeos que falten; no
-sobrescribe los existentes. Una descripción o ubicación nueva que no esté en su mapeo aparece en `incidencias.csv`.
+Los `catalogo_*.csv` son la lista oficial que se carga (docs/03 §1.2). Para agregar o corregir un valor, edita el
+catálogo y, si el Excel lo escribe distinto, su mapeo. `python scripts/migracion/extraer.py --generar-mapeos` crea
+con las reglas iniciales `modelos.csv` y `ubicaciones.csv` si faltan; no sobrescribe los existentes. Lo que no esté
+en un mapeo o catálogo aparece en `incidencias.csv` («Descripción sin mapeo», «Ubicación fuera de catálogo»,
+«Modelo fuera de catálogo», «Puesto sin mapeo»…).
+
+Tres puestos del Excel llevan el usuario de Windows de una persona («… SORTIZ»). Para no versionar esos nombres, no
+están en `puestos.csv`: los resuelve la regla `sugerir_puesto()` y aparecen como «Puesto sin mapeo» con el puesto
+que se cargó.
 
 ## Reglas que aplica `extraer.py`
 
@@ -70,8 +81,14 @@ sobrescribe los existentes. Una descripción o ubicación nueva que no esté en 
   desktops y laptops. RAM fuera de 1–4096 GB no se carga; textos de más de 100 caracteres se recortan (con incidencia).
 - **Modelo (v4):** si la fila trae «Modelo exacto (LogMeIn)», ese modelo manda sobre `modelos.csv`; el cambio queda
   en la nota de importación.
-- **Ciudad y estado (v4):** cada ubicación guarda la ciudad más frecuente de sus equipos. Si sus equipos dicen
-  ciudades distintas, aparece «Ubicación con varias ciudades» en `incidencias.csv`.
+- **Ubicaciones y unidades:** se cargan todas las de `catalogo_ubicaciones.csv` y `catalogo_unidades.csv`, con la
+  ciudad y el estado del catálogo. Si la columna Ciudad del Excel dice otra cosa, aparece «Ciudad del Excel distinta
+  al catálogo». «Almacén Sistemas» no se renombra: las devoluciones lo buscan por nombre.
+- **Unidad de negocio del colaborador:** la de su ubicación más frecuente. Sin ubicación (o en una externa) queda
+  vacía y el asistente de entrega la pide.
+- **Puesto:** se normaliza con `puestos.csv`.
+- **Categoría:** si el modelo de LogMeIn es de otra categoría que el Tipo del Excel (una ProBook marcada Desktop),
+  manda el modelo; si la diferencia viene solo de la descripción, aparece «Tipo distinto al modelo».
 - **Credenciales:** «u:admin p:…» y «admin, tersa…» se quitan de cualquier celda; el resumen dice cuántas.
 - **Asignaciones históricas:** una por carta (SIS…) o, sin carta, una por colaborador (HIST-0001…). Las cartas de
   equipos que ya no están asignados quedan cerradas con una devolución histórica `DEV-<folio>`.
