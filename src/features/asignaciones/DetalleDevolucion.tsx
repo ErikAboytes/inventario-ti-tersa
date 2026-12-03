@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { EncabezadoPagina } from '@/components/ui/EncabezadoPagina'
 import { Etiqueta } from '@/components/ui/Etiqueta'
 import { Dato, Tarjeta } from '@/components/ui/Tarjeta'
-import { Cargando } from '@/components/Cargando'
+import { EsqueletoDetalle } from '@/components/EsqueletoDetalle'
 import { useEsAdmin } from '@/features/auth/contexto'
 import { NoEncontrada } from '@/features/errores/NoEncontrada'
 import { ETIQUETA_CATEGORIA } from '@/features/equipos/esquema'
@@ -27,7 +27,7 @@ export function DetalleDevolucion() {
   const [firmas, setFirmas] = useState(false)
   const navigate = useNavigate()
 
-  if (consulta.isPending) return <Cargando />
+  if (consulta.isPending) return <EsqueletoDetalle />
   if (consulta.error) {
     return (
       <p role="alert" className="text-no-localizado">

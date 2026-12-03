@@ -5,7 +5,7 @@ import { Confirmacion } from '@/components/ui/Confirmacion'
 import { EncabezadoPagina } from '@/components/ui/EncabezadoPagina'
 import { Etiqueta, EtiquetaActiva } from '@/components/ui/Etiqueta'
 import { useAvisos } from '@/components/ui/avisosContexto'
-import { Cargando } from '@/components/Cargando'
+import { EsqueletoDetalle } from '@/components/EsqueletoDetalle'
 import { EquiposDeColaborador } from '@/features/asignaciones/EquiposDeColaborador'
 import { useEsAdmin } from '@/features/auth/contexto'
 import { NoEncontrada } from '@/features/errores/NoEncontrada'
@@ -28,7 +28,7 @@ export function FichaColaborador() {
   const [editando, setEditando] = useState(false)
   const [cambiandoEstado, setCambiandoEstado] = useState(false)
 
-  if (consulta.isPending) return <Cargando />
+  if (consulta.isPending) return <EsqueletoDetalle />
   if (consulta.error) {
     return (
       <p role="alert" className="text-no-localizado">

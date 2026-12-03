@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
 import { CampoTexto } from '@/components/ui/Campos'
-import { Dialogo } from '@/components/ui/Dialogo'
+import { CerrarDialogo, Dialogo } from '@/components/ui/Dialogo'
 import { useAvisos } from '@/components/ui/avisosContexto'
 import { mensajeDeError } from '@/lib/errores'
 import { useEditarDatosUsuario, type Usuario } from './datos'
@@ -46,9 +46,7 @@ export function DialogoDatosUsuario({
       descripcion={usuario.email}
       pie={
         <>
-          <Button variante="secundario" onClick={alCerrar} disabled={editar.isPending}>
-            Cancelar
-          </Button>
+          <CerrarDialogo disabled={editar.isPending}>Cancelar</CerrarDialogo>
           <Button type="submit" form="form-datos-usuario" disabled={editar.isPending}>
             {editar.isPending ? 'Guardando…' : 'Guardar'}
           </Button>

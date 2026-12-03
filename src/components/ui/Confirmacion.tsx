@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Button } from './Button'
-import { Dialogo } from './Dialogo'
+import { CerrarDialogo, Dialogo } from './Dialogo'
 
 type Props = {
   abierto: boolean
@@ -42,9 +42,7 @@ export function Confirmacion({
       ancho="sm"
       pie={
         <>
-          <Button variante="secundario" onClick={() => alCambiar(false)} disabled={trabajando}>
-            Cancelar
-          </Button>
+          <CerrarDialogo disabled={trabajando}>Cancelar</CerrarDialogo>
           <Button
             variante={peligro ? 'peligro' : 'primario'}
             onClick={confirmar}

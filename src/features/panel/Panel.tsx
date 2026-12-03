@@ -227,6 +227,7 @@ function Cifra({
       style={retraso(orden)}
     >
       <Link
+        viewTransition
         to={ruta}
         className="flex h-full flex-col gap-1 rounded-tarjeta border border-borde bg-superficie p-4 transition-[border-color,translate] duration-150 ease-entrada hover:border-marca-azul motion-safe:hover:-translate-y-0.5 sm:p-5"
       >
@@ -343,6 +344,7 @@ function RequiereAtencion({ m }: { m: MetricasPanel }) {
           {elementos.map((e) => (
             <li key={e.clave}>
               <Link
+                viewTransition
                 to={e.ruta}
                 className="group flex items-center gap-4 py-2.5 hover:text-marca-azul"
               >
@@ -393,6 +395,7 @@ function Distribucion({ m }: { m: MetricasPanel }) {
               return (
                 <li key={empresa} className="flex flex-col gap-1.5 py-2.5 first:pt-0 last:pb-0">
                   <Link
+                    viewTransition
                     to={rutaInventario({ empresa, estado: ESTADOS_ACTIVOS.join(',') })}
                     title={e.razon_social ?? undefined}
                     className="flex min-h-6 items-center justify-between gap-3 font-medium hover:text-marca-azul"
@@ -411,6 +414,7 @@ function Distribucion({ m }: { m: MetricasPanel }) {
                     >
                       {partes.map((s) => (
                         <Link
+                          viewTransition
                           key={s.estado}
                           to={rutaInventario({ empresa, estado: s.estado })}
                           tabIndex={-1}
@@ -428,6 +432,7 @@ function Distribucion({ m }: { m: MetricasPanel }) {
                     {partes.map((s) => (
                       <li key={s.estado}>
                         <Link
+                          viewTransition
                           to={rutaInventario({ empresa, estado: s.estado })}
                           aria-label={`${nombre}: ${formatoNumero(s.n)} en ${ETIQUETA_ESTADO[s.estado]}`}
                           className="inline-flex min-h-6 items-center gap-1.5 whitespace-nowrap hover:text-marca-azul hover:underline"
@@ -469,6 +474,7 @@ function AvanceLocalizacion({ m }: { m: MetricasPanel }) {
       pregunta="¿Estamos bajando los equipos No localizados?"
       accion={
         <Link
+          viewTransition
           to={rutaInventario({ estado: 'no_localizado' })}
           className="text-sm text-marca-azul underline underline-offset-4"
         >
@@ -544,7 +550,11 @@ function ActividadReciente({ m }: { m: MetricasPanel }) {
       titulo="Actividad reciente"
       pregunta="¿Qué se movió?"
       accion={
-        <Link to="/historial" className="text-sm text-marca-azul underline underline-offset-4">
+        <Link
+          viewTransition
+          to="/historial"
+          className="text-sm text-marca-azul underline underline-offset-4"
+        >
           Ver historial
         </Link>
       }
@@ -566,6 +576,7 @@ function ActividadReciente({ m }: { m: MetricasPanel }) {
                 <span className="font-medium">{ETIQUETA_MOVIMIENTO[a.tipo]}</span>
                 {a.folio ? <span className="font-mono">{a.folio}</span> : null}
                 <Link
+                  viewTransition
                   to={`/equipos/${a.equipo_id}`}
                   className="font-mono text-marca-azul hover:underline"
                 >

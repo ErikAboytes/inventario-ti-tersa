@@ -67,6 +67,79 @@
   --animate-confirmar:
     asentar 200ms cubic-bezier(0.2, 0, 0, 1) both,
     anillo 900ms cubic-bezier(0.3, 0, 1, 1) 100ms both;
+  /* Capas (diálogos, menús, avisos): entran desacelerando y salen más rápido (~70 %). Las salidas de Radix
+     van con `data-[state=closed]:`; Radix espera a que terminen antes de desmontar, pero solo si el nombre de la
+     animación cambia: por eso cada salida tiene sus propios `@keyframes` (no sirve la entrada en `reverse`). */
+  --animate-dialogo-entrar: dialogo 200ms cubic-bezier(0.2, 0, 0, 1) both;
+  --animate-dialogo-salir: dialogo-salir 140ms cubic-bezier(0.3, 0, 1, 1) both;
+  --animate-velo-entrar: velo 200ms cubic-bezier(0.2, 0, 0, 1) both;
+  --animate-velo-salir: velo-salir 140ms cubic-bezier(0.3, 0, 1, 1) both;
+  --animate-hoja-subir: hoja 250ms cubic-bezier(0.2, 0, 0, 1) both;
+  --animate-hoja-bajar: hoja-bajar 180ms cubic-bezier(0.3, 0, 1, 1) both;
+  --animate-panel-izquierda-entrar: panel-izquierda 250ms cubic-bezier(0.2, 0, 0, 1) both;
+  --animate-panel-izquierda-salir: panel-izquierda-salir 180ms cubic-bezier(0.3, 0, 1, 1) both;
+  --animate-desplegar: desplegar 120ms cubic-bezier(0.2, 0, 0, 1) both;
+  --animate-aviso-entrar: aparecer 200ms cubic-bezier(0.2, 0, 0, 1) both;
+  --animate-aviso-salir: velo-salir 150ms cubic-bezier(0.3, 0, 1, 1) both;
+  /* Única animación en bucle: la línea del escáner mientras la cámara busca un código. */
+  --animate-escanear: escanear 1.8s ease-in-out infinite alternate;
+
+  @keyframes dialogo {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes velo {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes hoja {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes panel-izquierda {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes dialogo-salir {
+    to {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes velo-salir {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes hoja-bajar {
+    to {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes panel-izquierda-salir {
+    to {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes desplegar {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.97);
+    }
+  }
+  @keyframes escanear {
+    from {
+      top: 6%;
+    }
+    to {
+      top: 94%;
+    }
+  }
 
   @keyframes aparecer {
     from {
@@ -146,6 +219,19 @@
   }
 }
 
+/* Cambio de pantalla (View Transitions, con `viewTransition` de React Router): el contenido hace un fundido
+   corto; la barra y el menú tienen su propio nombre, así que se quedan quietos, y el indicador del elemento
+   activo del menú viaja al nuevo. Sin soporte del navegador, se navega como siempre. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+::view-transition-group(menu-activo) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -153,6 +239,12 @@
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
+  }
+  /* El selector `*` no alcanza los pseudoelementos de View Transitions. */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 

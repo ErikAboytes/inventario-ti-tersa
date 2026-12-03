@@ -11,6 +11,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
+import { useAlCambiar } from '@/lib/movimiento'
 import { useEsEscritorio } from '@/lib/useEsEscritorio'
 import { Button } from './Button'
 import type { Opcion } from './Campos'
@@ -98,7 +99,7 @@ export function BarraFiltros({
               type="button"
               onClick={() => alCambiar(c.param, null)}
               aria-label={`Quitar filtro ${c.texto}`}
-              className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-marca-azul bg-marca-azul-50 px-3 text-sm font-medium whitespace-nowrap text-marca-azul hover:bg-superficie"
+              className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-marca-azul bg-marca-azul-50 px-3 text-sm font-medium whitespace-nowrap text-marca-azul transition-colors duration-150 hover:bg-superficie motion-safe:animate-aparecer"
             >
               {c.texto}
               <X aria-hidden="true" className="size-3.5" />
@@ -141,7 +142,22 @@ function CampoBusqueda({
   )
 }
 
-const contador = (n: number) => (n ? ` (${n})` : '')
+/** «(N)» de los botones de filtros; se asienta cuando cambia el número (no al abrir la pantalla). */
+function Contador({ n }: { n: number }) {
+  const cambios = useAlCambiar(n)
+  if (!n) return null
+  return (
+    <>
+      {' '}
+      <span
+        key={cambios}
+        className={clsx(cambios > 0 && 'inline-block motion-safe:animate-asentar')}
+      >
+        ({n})
+      </span>
+    </>
+  )
+}
 
 /** Escritorio: panel flotante con los filtros secundarios. Escape o un clic fuera lo cierran. */
 function MasFiltros({ activos, children }: { activos: number; children: ReactNode }) {
@@ -183,7 +199,10 @@ function MasFiltros({ activos, children }: { activos: number; children: ReactNod
         )}
       >
         <SlidersHorizontal aria-hidden="true" className="size-4" />
-        Más filtros{contador(activos)}
+        <span>
+          Más filtros
+          <Contador n={activos} />
+        </span>
       </button>
       {abierto ? (
         <div
@@ -191,7 +210,7 @@ function MasFiltros({ activos, children }: { activos: number; children: ReactNod
           id={id}
           role="group"
           aria-label="Más filtros"
-          className="absolute right-0 z-30 mt-1 grid w-[min(36rem,calc(100vw-2rem))] gap-4 rounded-tarjeta border border-borde bg-superficie p-4 shadow-lg sm:grid-cols-2"
+          className="absolute right-0 z-30 mt-1 grid w-[min(36rem,calc(100vw-2rem))] gap-4 rounded-tarjeta border border-borde bg-superficie p-4 shadow-lg motion-safe:origin-top-right motion-safe:animate-desplegar sm:grid-cols-2"
         >
           <VarianteFiltro.Provider value="apilada">{children}</VarianteFiltro.Provider>
           <div className="flex justify-end sm:col-span-2">
@@ -233,14 +252,17 @@ function PanelFiltros({
         )}
       >
         <SlidersHorizontal aria-hidden="true" className="size-4" />
-        Filtros{contador(activos)}
+        <span>
+          Filtros
+          <Contador n={activos} />
+        </span>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-tinta/40" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-tinta/40 motion-safe:data-[state=closed]:animate-velo-salir motion-safe:data-[state=open]:animate-velo-entrar" />
         <Dialog.Content
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
-          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-tarjeta bg-superficie shadow-lg outline-none"
+          className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-tarjeta bg-superficie shadow-lg outline-none motion-safe:data-[state=closed]:animate-hoja-bajar motion-safe:data-[state=open]:animate-hoja-subir"
         >
           <div className="flex items-center justify-between border-b border-borde px-4 py-3">
             <Dialog.Title className="text-base font-semibold">Filtros</Dialog.Title>

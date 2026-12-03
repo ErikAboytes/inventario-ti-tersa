@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { CampoTexto } from '@/components/ui/Campos'
-import { Dialogo } from '@/components/ui/Dialogo'
+import { CerrarDialogo, Dialogo } from '@/components/ui/Dialogo'
 import { useAvisos } from '@/components/ui/avisosContexto'
 import { mensajeDeError } from '@/lib/errores'
 import { CamposFirma } from './CamposFirma'
@@ -74,9 +74,7 @@ export function DialogoFirmas({
       ancho="lg"
       pie={
         <>
-          <Button variante="secundario" onClick={alCerrar}>
-            Cancelar
-          </Button>
+          <CerrarDialogo>Cancelar</CerrarDialogo>
           <Button type="submit" form="form-firmas" disabled={guardar.isPending}>
             {guardar.isPending ? 'Guardando…' : 'Guardar datos de firma'}
           </Button>

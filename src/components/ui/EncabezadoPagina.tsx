@@ -24,7 +24,11 @@ export function EncabezadoPagina({
               <li key={m.texto} className="flex items-center gap-1.5">
                 {i > 0 ? <span aria-hidden="true">/</span> : null}
                 {m.ruta ? (
-                  <Link to={m.ruta} className="hover:text-marca-azul hover:underline">
+                  <Link
+                    to={m.ruta}
+                    viewTransition
+                    className="hover:text-marca-azul hover:underline"
+                  >
                     {m.texto}
                   </Link>
                 ) : (

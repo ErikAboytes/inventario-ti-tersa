@@ -18,7 +18,8 @@ export function Button({ variante = 'primario', className, type = 'button', ...p
       type={type}
       className={clsx(
         'inline-flex min-h-10 items-center justify-center gap-2 rounded-control px-4 text-sm font-medium',
-        'transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50',
+        // Al presionar se hunde un 2 %: responde al toque sin cambiar el diseño.
+        'transition-[background-color,border-color,color,filter,scale] duration-150 disabled:cursor-not-allowed disabled:opacity-50 motion-safe:active:not-disabled:scale-[0.98]',
         VARIANTE[variante],
         className,
       )}
