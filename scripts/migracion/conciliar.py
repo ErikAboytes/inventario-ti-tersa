@@ -9,7 +9,9 @@ Compara la BD (la enlazada o la de --db-url) contra lo que generó extraer.py:
 5. cuántos equipos quedaron con procesador, RAM, almacenamiento, gráfica y sistema operativo;
 6. carga.sql no contiene credenciales («u:admin p:…», «admin, tersa…») copiadas en otras columnas;
 7. catálogos: las ubicaciones (con su ciudad y estado) y las unidades de negocio son las de mapeos/catalogo_*.csv,
-   y los colaboradores por unidad coinciden con colaboradores.csv.
+   y los colaboradores por unidad coinciden con colaboradores.csv;
+8. datos de la lista de personal: cada colaborador con número de empleado tiene el mismo número, correo y área
+   que en colaboradores.csv.
 
 Uso:
     python scripts/migracion/conciliar.py [--muestra 20] [--semilla N] [--db-url URL]
@@ -199,6 +201,19 @@ def main():
         "select coalesce(u.nombre,'Sin unidad') unidad, count(*)::int n from colaboradores c "
         "left join unidades_negocio u on u.id = c.unidad_negocio_id group by 1", args.db_url)}
     ok &= comparar("Colaboradores por unidad de negocio", por_unidad, real)
+
+    # 8. Lista de personal de RH: número de empleado, correo y área por colaborador.
+    print("\nDatos de la lista de personal")
+    with (SALIDA / "colaboradores.csv").open(encoding="utf-8-sig") as f:
+        esperado = {(c["numero_empleado"], c["nombre"], c["email"], c["area"]) for c in csv.DictReader(f) if c["numero_empleado"]}
+    real_rh = {(f["numero_empleado"], f["nombre_completo"], f["email"] or "", f["area"] or "") for f in consulta(
+        "select numero_empleado, nombre_completo, email, area from colaboradores where numero_empleado is not null",
+        args.db_url)}
+    if esperado == real_rh:
+        print(f"  ✓ {len(esperado)} colaboradores con número de empleado, correo y área iguales")
+    else:
+        ok = False
+        print(f"  ✗ {len(esperado - real_rh)} faltan en la BD · {len(real_rh - esperado)} de más")
 
     print("\nResultado:", "CONCILIADO" if ok else "CON DIFERENCIAS")
     return 0 if ok else 1
