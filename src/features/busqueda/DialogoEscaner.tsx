@@ -1,10 +1,15 @@
+import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { CampoTexto } from '@/components/ui/Campos'
 import { Dialogo } from '@/components/ui/Dialogo'
 import { iniciarLector, tipoDeFallo, type FalloEscaner } from '@/lib/escaner'
+import { reducirMovimiento } from '@/lib/movimiento'
 
-type Estado = 'iniciando' | 'escaneando' | FalloEscaner
+type Estado = 'iniciando' | 'escaneando' | 'leido' | FalloEscaner
+
+/** Lo que se deja ver la confirmación («Código leído», marco verde) antes de entregar la lectura. */
+export const PAUSA_LECTURA_MS = 250
 
 const MENSAJE: Record<FalloEscaner, { titulo: string; texto: string }> = {
   'sin-soporte': {
@@ -28,8 +33,9 @@ const MENSAJE: Record<FalloEscaner, { titulo: string; texto: string }> = {
 }
 
 /**
- * D-03: escáner de QR con cámara. Al leer un código cierra, apaga la cámara y entrega el texto. La cámara se
- * apaga siempre al cerrar (Escape incluido) porque el lector vive dentro del diálogo y se detiene al desmontar.
+ * D-03: escáner de QR con cámara. Al leer un código apaga la cámara, confirma la lectura (marco verde y una
+ * vibración corta, si el teléfono la tiene), cierra y entrega el texto. La cámara se apaga siempre al cerrar
+ * (Escape incluido) porque el lector vive dentro del diálogo y se detiene al desmontar.
  */
 export function DialogoEscaner({
   abierto,
@@ -75,11 +81,16 @@ function Escaner({ alLeer }: { alLeer: (texto: string) => void }) {
     let cancelado = false
     let detener: (() => void) | null = null
     let leido = false
+    let pausa: ReturnType<typeof setTimeout> | undefined
     iniciarLector(video.current!, (valor) => {
       if (leido || cancelado) return
       leido = true
       detener?.()
-      alLeerActual.current(valor)
+      setEstado('leido')
+      navigator.vibrate?.(35)
+      // Con «reducir movimiento» no hay confirmación animada que esperar.
+      if (reducirMovimiento()) alLeerActual.current(valor)
+      else pausa = setTimeout(() => alLeerActual.current(valor), PAUSA_LECTURA_MS)
     })
       .then((lector) => {
         // Si el diálogo se cerró mientras la cámara arrancaba, se apaga de inmediato.
@@ -94,11 +105,14 @@ function Escaner({ alLeer }: { alLeer: (texto: string) => void }) {
       })
     return () => {
       cancelado = true
+      clearTimeout(pausa)
       detener?.()
     }
   }, [])
 
-  const fallo = estado !== 'iniciando' && estado !== 'escaneando' ? MENSAJE[estado] : null
+  const fallo =
+    estado !== 'iniciando' && estado !== 'escaneando' && estado !== 'leido' ? MENSAJE[estado] : null
+  const leido = estado === 'leido'
 
   return (
     <div className="flex flex-col gap-4">
@@ -108,16 +122,28 @@ function Escaner({ alLeer }: { alLeer: (texto: string) => void }) {
         }
       >
         <video ref={video} muted playsInline className="size-full object-cover" />
-        {/* Recuadro guía */}
+        {/* Recuadro guía: mientras busca, una línea lo recorre; al leer, pasa a verde y se asienta. */}
         <div
+          key={leido ? 'leido' : 'guia'}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-[18%] rounded-control border-2 border-marca-amarillo"
-        />
+          className={clsx(
+            'pointer-events-none absolute inset-[18%] rounded-control border-2',
+            leido ? 'border-stock-fondo motion-safe:animate-asentar' : 'border-marca-amarillo',
+          )}
+        >
+          {estado === 'escaneando' ? (
+            <span className="absolute inset-x-2 hidden h-0.5 -translate-y-1/2 rounded-full bg-marca-amarillo/80 motion-safe:block motion-safe:animate-escanear" />
+          ) : null}
+        </div>
         <p
           role="status"
           className="absolute inset-x-0 bottom-0 bg-tinta/70 px-3 py-2 text-center text-sm text-white"
         >
-          {estado === 'iniciando' ? 'Encendiendo la cámara…' : 'Apunta al código QR'}
+          {estado === 'iniciando'
+            ? 'Encendiendo la cámara…'
+            : leido
+              ? 'Código leído'
+              : 'Apunta al código QR'}
         </p>
       </div>
 

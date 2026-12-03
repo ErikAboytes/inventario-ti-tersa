@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, RotateCw } from 'lucide-react'
 import { Fragment, useRef, type ReactNode } from 'react'
+import { FranjaMarca } from '@/components/FranjaMarca'
 import { llevarA } from '@/lib/enfoque'
 import { TAMANOS_PAGINA, type Orden } from '@/lib/paramsTabla'
 import { Button } from './Button'
@@ -171,7 +172,9 @@ export function TablaDatos<F>(p: Props<F>) {
                     ) : null}
                     <tr
                       className={clsx(
-                        'h-11 border-b border-borde last:border-0 hover:bg-fondo',
+                        // Las filas nuevas (otra página, otro filtro) entran juntas con un fundido, sin escalonar ni
+                        // desplazarse: al escribir en la búsqueda se recargan seguido y no deben saltar.
+                        'h-11 border-b border-borde transition-[background-color,opacity] duration-150 last:border-0 hover:bg-fondo motion-safe:animate-velo-entrar',
                         p.cargando && 'opacity-60',
                         sel?.ids.has(p.clave(f)) && 'bg-marca-azul-50',
                       )}
@@ -204,7 +207,11 @@ export function TablaDatos<F>(p: Props<F>) {
                 ))}
           </tbody>
         </table>
-        {!p.cargando && filas.length === 0 ? <div className="p-8">{p.vacio}</div> : null}
+        {!p.cargando && filas.length === 0 ? (
+          <div className="p-8">
+            <Vacio>{p.vacio}</Vacio>
+          </div>
+        ) : null}
       </div>
 
       {/* Móvil */}
@@ -214,7 +221,12 @@ export function TablaDatos<F>(p: Props<F>) {
             {tituloGrupo(i) !== null ? (
               <li className="pt-2 text-sm font-semibold text-texto-secundario">{tituloGrupo(i)}</li>
             ) : null}
-            <li className="flex items-start gap-3 rounded-tarjeta border border-borde bg-superficie p-4">
+            <li
+              className={clsx(
+                'flex items-start gap-3 rounded-tarjeta border border-borde bg-superficie p-4 transition-[opacity,scale] duration-150 motion-safe:animate-velo-entrar motion-safe:active:scale-[0.99]',
+                p.cargando && 'opacity-60',
+              )}
+            >
               {sel ? (
                 <input
                   type="checkbox"
@@ -232,7 +244,9 @@ export function TablaDatos<F>(p: Props<F>) {
           <li className="p-4 text-texto-secundario">Cargando…</li>
         ) : null}
         {!p.cargando && filas.length === 0 ? (
-          <li className="rounded-tarjeta border border-borde bg-superficie p-6">{p.vacio}</li>
+          <li className="rounded-tarjeta border border-borde bg-superficie p-6">
+            <Vacio>{p.vacio}</Vacio>
+          </li>
         ) : null}
       </ul>
 
@@ -281,6 +295,18 @@ export function TablaDatos<F>(p: Props<F>) {
             <ChevronRight aria-hidden="true" className="size-5" />
           </Button>
         </nav>
+      </div>
+    </div>
+  )
+}
+
+/** Estado vacío con las franjas de la marca (doc 04 §7.4): entran una por una y luego aparece el texto. */
+function Vacio({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-4 text-center">
+      <FranjaMarca tamano="compacta" inicio={0} />
+      <div style={{ animationDelay: '200ms' }} className="motion-safe:animate-aparecer">
+        {children}
       </div>
     </div>
   )

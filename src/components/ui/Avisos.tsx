@@ -1,13 +1,24 @@
 import clsx from 'clsx'
 import { CircleAlert, CircleCheck, X } from 'lucide-react'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { reducirMovimiento } from '../../lib/movimiento'
 import { AvisosContext, type Aviso } from './avisosContexto'
+
+/** Lo que dura el fundido de salida (`animate-aviso-salir`). */
+const SALIDA_MS = 150
 
 /** Avisos breves al guardar (doc 04 §9). Se anuncian a lectores de pantalla con aria-live. */
 export function AvisosProvider({ children }: { children: ReactNode }) {
-  const [avisos, setAvisos] = useState<(Aviso & { id: number })[]>([])
+  const [avisos, setAvisos] = useState<(Aviso & { id: number; saliendo?: boolean })[]>([])
 
-  const quitar = useCallback((id: number) => setAvisos((a) => a.filter((x) => x.id !== id)), [])
+  // Al cerrar (por tiempo o con la X), el aviso se desvanece y luego se quita. Con «reducir movimiento», al
+  // instante.
+  const quitar = useCallback((id: number) => {
+    const fuera = () => setAvisos((a) => a.filter((x) => x.id !== id))
+    if (reducirMovimiento()) return fuera()
+    setAvisos((a) => a.map((x) => (x.id === id ? { ...x, saliendo: true } : x)))
+    setTimeout(fuera, SALIDA_MS)
+  }, [])
   const avisar = useCallback(
     (aviso: Aviso) => {
       const id = Date.now() + Math.random()
@@ -30,8 +41,11 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
             key={a.id}
             role={a.tipo === 'error' ? 'alert' : 'status'}
             className={clsx(
-              'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-control border bg-superficie px-4 py-3 shadow-md',
+              'flex w-full max-w-sm items-start gap-3 rounded-control border bg-superficie px-4 py-3 shadow-md',
               a.tipo === 'error' ? 'border-no-localizado' : 'border-borde',
+              a.saliendo
+                ? 'pointer-events-none motion-safe:animate-aviso-salir'
+                : 'pointer-events-auto motion-safe:animate-aviso-entrar',
             )}
           >
             {a.tipo === 'error' ? (

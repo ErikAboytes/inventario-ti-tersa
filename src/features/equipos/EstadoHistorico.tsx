@@ -2,7 +2,7 @@ import { History } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { CampoArea } from '@/components/ui/Campos'
-import { Dialogo } from '@/components/ui/Dialogo'
+import { CerrarDialogo, Dialogo } from '@/components/ui/Dialogo'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useAvisos } from '@/components/ui/avisosContexto'
 import { mensajeDeError } from '@/lib/errores'
@@ -108,9 +108,7 @@ function DialogoConfirmar({
       descripcion={`Confirma que ${equipo.serie ?? 'el equipo'} realmente está en «${ETIQUETA_ESTADO[equipo.estado]}». Quedará anotado en su historial.`}
       pie={
         <>
-          <Button variante="secundario" onClick={alCerrar}>
-            Cancelar
-          </Button>
+          <CerrarDialogo>Cancelar</CerrarDialogo>
           <Button type="submit" form="form-confirmar-estado" disabled={confirmar.isPending}>
             {confirmar.isPending ? 'Guardando…' : 'Confirmar estado'}
           </Button>

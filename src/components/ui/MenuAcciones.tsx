@@ -61,7 +61,7 @@ export function MenuAcciones({ opciones, etiqueta }: { opciones: OpcionMenu[]; e
           id={id}
           role="menu"
           aria-label={etiqueta}
-          className="absolute right-0 z-20 mt-1 flex min-w-48 flex-col rounded-control border border-borde bg-superficie py-1 shadow-lg"
+          className="absolute right-0 z-20 mt-1 flex min-w-48 flex-col rounded-control border border-borde bg-superficie py-1 shadow-lg motion-safe:origin-top-right motion-safe:animate-desplegar"
         >
           {opciones.map((o) => (
             <button

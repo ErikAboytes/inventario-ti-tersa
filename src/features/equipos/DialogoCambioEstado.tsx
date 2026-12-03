@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Button } from '@/components/ui/Button'
 import { CampoArea, CampoSelect, CampoTexto } from '@/components/ui/Campos'
-import { Dialogo } from '@/components/ui/Dialogo'
+import { CerrarDialogo, Dialogo } from '@/components/ui/Dialogo'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useAvisos } from '@/components/ui/avisosContexto'
 import { campoDeError, mensajeDeError } from '@/lib/errores'
@@ -72,9 +72,7 @@ export function DialogoCambioEstado({
       descripcion={`${equipo.marca ?? ''} ${equipo.modelo ?? ''} · ${equipo.serie ?? ''}`}
       pie={
         <>
-          <Button variante="secundario" onClick={alCerrar}>
-            Cancelar
-          </Button>
+          <CerrarDialogo>Cancelar</CerrarDialogo>
           <Button type="submit" form="form-cambio-estado" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? 'Guardando…' : 'Cambiar estado'}
           </Button>

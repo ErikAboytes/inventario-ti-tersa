@@ -6,13 +6,13 @@ import { Button } from '@/components/ui/Button'
 import { EncabezadoPagina } from '@/components/ui/EncabezadoPagina'
 import { MenuAcciones, type OpcionMenu } from '@/components/ui/MenuAcciones'
 import { StatusBadge } from '@/components/ui/StatusBadge'
-import { Cargando } from '@/components/Cargando'
+import { EsqueletoDetalle } from '@/components/EsqueletoDetalle'
 import { useEsAdmin } from '@/features/auth/contexto'
 import { NoEncontrada } from '@/features/errores/NoEncontrada'
 import { mensajeDeError } from '@/lib/errores'
 import { ESTADOS_ASIGNABLES } from '@/lib/estados'
 import { fechaCorta, oGuion } from '@/lib/formato'
-import { useAlCambiar } from '@/lib/movimiento'
+import { retraso, useAlCambiar } from '@/lib/movimiento'
 import { useTitulo } from '@/lib/useTitulo'
 import { useEquipo, useHistorialEquipo, type FilaEquipo } from './datos'
 import { DialogoCambioEstado } from './DialogoCambioEstado'
@@ -38,7 +38,7 @@ export function FichaEquipo() {
   const navigate = useNavigate()
   const [cambiandoEstado, setCambiandoEstado] = useState(false)
 
-  if (consulta.isPending) return <Cargando />
+  if (consulta.isPending) return <EsqueletoDetalle />
   if (consulta.error) {
     return (
       <p role="alert" className="text-no-localizado">
@@ -272,16 +272,19 @@ function Historial({ id }: { id: string }) {
         <p className="text-texto-secundario">Sin movimientos.</p>
       ) : (
         <ol className="flex flex-col">
-          {historial.data.map((m) => {
+          {historial.data.map((m, i) => {
             const cambios = cambiosLegibles(m)
+            // Los movimientos bajan uno tras otro (tope de 300 ms) y su punto se asienta en la línea.
             return (
               <li
                 key={m.id}
-                className="relative flex flex-col gap-1 border-l-2 border-borde pb-5 pl-5 last:pb-0"
+                style={retraso(i)}
+                className="relative flex flex-col gap-1 border-l-2 border-borde pb-5 pl-5 last:pb-0 motion-safe:animate-aparecer"
               >
                 <span
                   aria-hidden="true"
-                  className="absolute top-1.5 -left-[5px] size-2 rounded-full bg-marca-azul"
+                  style={retraso(i)}
+                  className="absolute top-1.5 -left-[5px] size-2 rounded-full bg-marca-azul motion-safe:animate-asentar"
                 />
                 <p className="text-sm">
                   <span className="font-medium">{ETIQUETA_MOVIMIENTO[m.tipo]}</span>

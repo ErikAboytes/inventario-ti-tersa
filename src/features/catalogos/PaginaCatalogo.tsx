@@ -117,18 +117,18 @@ function Catalogo({ config }: { config: ConfigCatalogo }) {
         alPaginar={(pagina) => estado.cambiar({ pagina })}
         alCambiarTamano={(porPagina) => estado.cambiar({ porPagina })}
         vacio={
-          <div className="flex flex-col items-start gap-2">
+          <div className="flex flex-col items-center gap-2">
             <p className="font-medium">
               {estado.hayFiltros
                 ? 'No hay resultados con estos filtros.'
                 : `Aún no hay ${config.titulo.toLowerCase()}.`}
             </p>
             {estado.hayFiltros ? (
-              <Button variante="fantasma" className="-ml-3" onClick={estado.limpiar}>
+              <Button variante="fantasma" onClick={estado.limpiar}>
                 Limpiar filtros
               </Button>
             ) : esAdmin ? (
-              <Button variante="fantasma" className="-ml-3" onClick={() => setEditando('nuevo')}>
+              <Button variante="fantasma" onClick={() => setEditando('nuevo')}>
                 {nuevo}
               </Button>
             ) : null}

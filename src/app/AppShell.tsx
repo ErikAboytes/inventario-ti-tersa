@@ -29,9 +29,9 @@ export function AppShell() {
       <div className="mx-auto flex max-w-[1440px]">
         <nav
           aria-label="Principal"
-          className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 overflow-y-auto border-r border-borde px-3 py-6 lg:block"
+          className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 overflow-y-auto border-r border-borde px-3 py-6 [view-transition-name:menu] lg:block"
         >
-          <ListaMenu menu={menu} />
+          <ListaMenu menu={menu} indicador />
         </nav>
         <main
           id="contenido"
@@ -50,10 +50,15 @@ function BarraSuperior({ menu }: { menu: ElementoMenu[] }) {
   const { perfil, cerrarSesion } = useAuth()
 
   return (
-    <header className="sticky top-0 z-30 h-16 border-b border-borde bg-superficie">
+    <header className="sticky top-0 z-30 h-16 border-b border-borde bg-superficie [view-transition-name:barra]">
       <div className="mx-auto flex h-full max-w-[1440px] items-center gap-3 px-4">
         <MenuMovil menu={menu} />
-        <NavLink to="/" aria-label="Grupo Tersa · ir al panel" className="shrink-0 rounded-control">
+        <NavLink
+          to="/"
+          viewTransition
+          aria-label="Grupo Tersa · ir al panel"
+          className="shrink-0 rounded-control"
+        >
           <Logo variante="sin-lema" className="h-8 w-auto" />
         </NavLink>
         <span className="hidden border-l border-borde pl-3 text-sm whitespace-nowrap text-texto-secundario xl:block">
@@ -122,7 +127,20 @@ function BotonEscaner() {
   )
 }
 
-function ListaMenu({ menu, alElegir }: { menu: ElementoMenu[]; alElegir?: () => void }) {
+/**
+ * Elementos del menú. Con `indicador` (solo el menú lateral de escritorio, para no repetir el nombre de la
+ * transición), el fondo y la barra amarilla del elemento activo van en una pieza aparte con
+ * `view-transition-name: menu-activo`: al cambiar de sección, el navegador la desliza al elemento nuevo.
+ */
+function ListaMenu({
+  menu,
+  alElegir,
+  indicador = false,
+}: {
+  menu: ElementoMenu[]
+  alElegir?: () => void
+  indicador?: boolean
+}) {
   return (
     <ul className="flex flex-col gap-1">
       {menu.map(({ texto, ruta, icono: Icono }) => (
@@ -130,18 +148,32 @@ function ListaMenu({ menu, alElegir }: { menu: ElementoMenu[]; alElegir?: () => 
           <NavLink
             to={ruta}
             end={ruta === '/'}
+            viewTransition
             onClick={alElegir}
             className={({ isActive }) =>
               clsx(
-                'flex min-h-11 items-center gap-3 rounded-control border-l-[3px] px-3 py-2 transition-colors duration-150',
-                isActive
-                  ? 'border-marca-amarillo bg-marca-azul-50 font-medium text-marca-azul'
-                  : 'border-transparent text-tinta hover:bg-marca-azul-50/60 hover:text-marca-azul',
+                'relative flex min-h-11 items-center gap-3 rounded-control border-l-[3px] px-3 py-2 transition-colors duration-150',
+                isActive && indicador && 'border-transparent font-medium text-marca-azul',
+                isActive &&
+                  !indicador &&
+                  'border-marca-amarillo bg-marca-azul-50 font-medium text-marca-azul',
+                !isActive &&
+                  'border-transparent text-tinta hover:bg-marca-azul-50/60 hover:text-marca-azul',
               )
             }
           >
-            <Icono aria-hidden="true" className="size-5 shrink-0" strokeWidth={1.5} />
-            {texto}
+            {({ isActive }) => (
+              <>
+                {isActive && indicador ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-0 right-0 -left-[3px] rounded-control border-l-[3px] border-marca-amarillo bg-marca-azul-50 [view-transition-name:menu-activo]"
+                  />
+                ) : null}
+                <Icono aria-hidden="true" className="relative size-5 shrink-0" strokeWidth={1.5} />
+                <span className="relative">{texto}</span>
+              </>
+            )}
           </NavLink>
         </li>
       ))}
@@ -162,8 +194,8 @@ function MenuMovil({ menu }: { menu: ElementoMenu[] }) {
         <Menu aria-hidden="true" className="size-6" strokeWidth={1.5} />
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-tinta/40 lg:hidden" />
-        <Dialog.Content className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col gap-6 bg-superficie p-4 shadow-lg outline-none lg:hidden">
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-tinta/40 motion-safe:data-[state=closed]:animate-velo-salir motion-safe:data-[state=open]:animate-velo-entrar lg:hidden" />
+        <Dialog.Content className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col gap-6 bg-superficie p-4 shadow-lg outline-none motion-safe:data-[state=closed]:animate-panel-izquierda-salir motion-safe:data-[state=open]:animate-panel-izquierda-entrar lg:hidden">
           <div className="flex items-center justify-between">
             <Dialog.Title className="text-base font-semibold">Menú</Dialog.Title>
             <Dialog.Close

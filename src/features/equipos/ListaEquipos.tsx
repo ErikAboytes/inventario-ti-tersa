@@ -273,12 +273,12 @@ export function ListaEquipos() {
         alPaginar={(pagina) => estado.cambiar({ pagina })}
         alCambiarTamano={(porPagina) => estado.cambiar({ porPagina })}
         vacio={
-          <div className="flex flex-col items-start gap-2">
+          <div className="flex flex-col items-center gap-2">
             <p className="font-medium">
               {hayFiltros ? 'No hay equipos con estos filtros.' : 'Aún no hay equipos.'}
             </p>
             {hayFiltros ? (
-              <Button variante="fantasma" className="-ml-3" onClick={limpiarFiltros}>
+              <Button variante="fantasma" onClick={limpiarFiltros}>
                 Limpiar filtros
               </Button>
             ) : (

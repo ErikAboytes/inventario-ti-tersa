@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/Button'
 import { CampoArea, CampoCasilla, CampoSelect, CampoTexto } from '@/components/ui/Campos'
 import { Confirmacion } from '@/components/ui/Confirmacion'
-import { Dialogo } from '@/components/ui/Dialogo'
+import { CerrarDialogo, Dialogo } from '@/components/ui/Dialogo'
 import { useAvisos } from '@/components/ui/avisosContexto'
 import { mensajeDeError } from '@/lib/errores'
 import { resolverZod } from '@/lib/resolverZod'
@@ -90,9 +90,7 @@ export function FormularioCatalogo({ config, fila, alCerrar }: Props) {
                 Eliminar
               </Button>
             ) : null}
-            <Button variante="secundario" onClick={alCerrar}>
-              Cancelar
-            </Button>
+            <CerrarDialogo>Cancelar</CerrarDialogo>
             <Button type="submit" form={idFormulario} disabled={enviando}>
               {enviando ? 'Guardando…' : 'Guardar'}
             </Button>

@@ -206,6 +206,27 @@ export function useBuscarColaboradores(texto: string) {
   })
 }
 
+/** Todos los colaboradores activos, en orden alfabético, para elegir sin escribir (P-20, paso 1). */
+export function useColaboradoresActivos(habilitado: boolean) {
+  return useQuery({
+    queryKey: ['entrega', 'colaboradores', 'todos'],
+    enabled: habilitado,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('colaboradores')
+        .select(
+          'id, nombre_completo, puesto, numero_empleado, unidad_negocio_id, unidad:unidades_negocio(nombre), ubicacion:ubicaciones(nombre)',
+        )
+        .eq('activo', true)
+        .order('nombre_completo')
+        .limit(2000)
+      if (error) throw error
+      return data as unknown as ColaboradorEntrega[]
+    },
+  })
+}
+
 export type EquipoEntrega = Pick<
   Database['public']['Views']['v_equipos']['Row'],
   | 'id'

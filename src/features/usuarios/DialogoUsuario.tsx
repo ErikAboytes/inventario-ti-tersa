@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
 import { CampoTexto } from '@/components/ui/Campos'
 import { ControlSegmentado } from '@/components/ui/ControlSegmentado'
-import { Dialogo } from '@/components/ui/Dialogo'
+import { CerrarDialogo, Dialogo } from '@/components/ui/Dialogo'
 import { useAvisos } from '@/components/ui/avisosContexto'
 import type { Rol } from '@/lib/supabase'
 import { ETIQUETA_ROL, useAdministrarUsuario, type Usuario } from './datos'
@@ -83,9 +83,7 @@ export function DialogoUsuario({
       }
       pie={
         <>
-          <Button variante="secundario" onClick={alCerrar} disabled={administrar.isPending}>
-            Cancelar
-          </Button>
+          <CerrarDialogo disabled={administrar.isPending}>Cancelar</CerrarDialogo>
           <Button type="submit" form="form-usuario" disabled={administrar.isPending}>
             {administrar.isPending ? 'Un momento…' : invitar ? 'Enviar invitación' : 'Guardar rol'}
           </Button>

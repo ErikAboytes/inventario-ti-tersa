@@ -57,6 +57,16 @@ const ASIGNADO = {
 }
 
 vi.mock('./datos', () => ({
+  useColaboradoresActivos: (habilitado: boolean) => ({
+    data: habilitado
+      ? [
+          COLABORADOR,
+          { ...COLABORADOR, id: 'c-2', nombre_completo: 'Ana Ruiz Pérez', puesto: null },
+        ]
+      : undefined,
+    isPending: !habilitado,
+    error: null,
+  }),
   useBuscarColaboradores: (t: string) => ({
     data: t.length >= 2 ? [COLABORADOR] : [],
     isFetching: false,
@@ -193,6 +203,20 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('P-21 · Asistente de entrega', () => {
+  it('despliega a todos los colaboradores activos para elegir sin escribir', async () => {
+    const u = userEvent.setup()
+    montar('/asignaciones/nueva')
+
+    await u.click(screen.getByRole('button', { name: 'Ver todos los colaboradores' }))
+    const lista = screen.getByRole('list', { name: 'Todos los colaboradores activos' })
+    expect(within(lista).getAllByRole('button')).toHaveLength(2)
+    expect(screen.getByText(/2 colaboradores activos/)).toBeInTheDocument()
+
+    await u.click(within(lista).getByRole('button', { name: /Ana Ruiz Pérez/ }))
+    expect(screen.getByText('Ana Ruiz Pérez')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cambiar' })).toBeInTheDocument()
+  })
+
   it('recorre los cuatro pasos, exige confirmar el Apartado y sobrevive a la recarga', async () => {
     const u = userEvent.setup()
     const { router, unmount } = montar('/asignaciones/nueva')

@@ -3,7 +3,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/Button'
 import { CampoBuscable } from '@/components/ui/CampoBuscable'
 import { CampoSelect, CampoTexto } from '@/components/ui/Campos'
-import { Dialogo } from '@/components/ui/Dialogo'
+import { CerrarDialogo, Dialogo } from '@/components/ui/Dialogo'
 import { useAvisos } from '@/components/ui/avisosContexto'
 import { useOpcionesEmpresas } from '@/features/catalogos/datos'
 import { mensajeDeError } from '@/lib/errores'
@@ -74,9 +74,7 @@ export function FormularioColaborador({
       ancho="lg"
       pie={
         <>
-          <Button variante="secundario" onClick={alCerrar}>
-            Cancelar
-          </Button>
+          <CerrarDialogo>Cancelar</CerrarDialogo>
           <Button type="submit" form="form-colaborador" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? 'Guardando…' : 'Guardar'}
           </Button>

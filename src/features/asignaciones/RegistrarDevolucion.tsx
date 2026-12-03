@@ -7,7 +7,7 @@ import { ControlSegmentado } from '@/components/ui/ControlSegmentado'
 import { EncabezadoPagina } from '@/components/ui/EncabezadoPagina'
 import { Tarjeta } from '@/components/ui/Tarjeta'
 import { useAvisos } from '@/components/ui/avisosContexto'
-import { Cargando } from '@/components/Cargando'
+import { EsqueletoDetalle } from '@/components/EsqueletoDetalle'
 import { useAuth } from '@/features/auth/contexto'
 import { NoEncontrada } from '@/features/errores/NoEncontrada'
 import { ETIQUETA_CATEGORIA } from '@/features/equipos/esquema'
@@ -51,7 +51,7 @@ const MODOS = [
 export function PaginaRegistrarDevolucion() {
   const { id } = useParams()
   const consulta = useAsignacion(id)
-  if (consulta.isPending) return <Cargando />
+  if (consulta.isPending) return <EsqueletoDetalle />
   if (consulta.error) {
     return (
       <p role="alert" className="text-no-localizado">
