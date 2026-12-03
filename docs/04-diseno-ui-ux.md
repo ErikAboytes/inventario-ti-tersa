@@ -324,7 +324,9 @@ Validación al salir de cada campo; al guardar, resumen de errores arriba con en
 Cuatro pasos; el paso actual está en la URL (`?paso=2`) y el borrador se guarda en la sesión del navegador,
 así que **recargar no pierde lo capturado**.
 
-1. **Colaborador:** búsqueda por nombre o número de empleado; tarjeta con puesto, unidad de negocio,
+1. **Colaborador:** búsqueda por nombre o número de empleado, o la lista completa de activos en orden
+   alfabético con el botón ▾ del campo (clic en el campo o ↓ también la despliegan; una letra la filtra), para
+   elegir sin escribir; tarjeta con puesto, unidad de negocio,
    ubicación y equipos que ya tiene. _+ Nuevo colaborador_ (D-07). Si le falta la unidad de negocio, se pide aquí.
 2. **Equipos:** campo «Serie o escanear QR» + botón de escáner (D-03). Solo devuelve equipos asignables. Si se
    escanea uno no asignable se explica por qué («Asignado a X, folio CC-26-0012»). Los **Apartados** muestran

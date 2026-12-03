@@ -64,8 +64,14 @@ export function CampoTexto({
   error,
   className,
   mono,
+  accesorio,
   ...props
-}: Base & InputHTMLAttributes<HTMLInputElement> & { mono?: boolean }) {
+}: Base &
+  InputHTMLAttributes<HTMLInputElement> & {
+    mono?: boolean
+    /** Botón dentro del campo, a la derecha (p. ej. para desplegar una lista). */
+    accesorio?: ReactNode
+  }) {
   return (
     <Marco
       etiqueta={etiqueta}
@@ -74,15 +80,30 @@ export function CampoTexto({
       className={className}
       requerido={props.required}
     >
-      {({ id, describedBy }) => (
-        <input
-          id={id}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          className={clsx(control(error), mono && 'font-mono', 'placeholder:text-texto-secundario')}
-          {...props}
-        />
-      )}
+      {({ id, describedBy }) => {
+        const campo = (
+          <input
+            id={id}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            className={clsx(
+              control(error),
+              mono && 'font-mono',
+              accesorio && 'pr-12',
+              'placeholder:text-texto-secundario',
+            )}
+            {...props}
+          />
+        )
+        return accesorio ? (
+          <div className="relative">
+            {campo}
+            <div className="absolute inset-y-0 right-0 flex items-center pr-1">{accesorio}</div>
+          </div>
+        ) : (
+          campo
+        )
+      }}
     </Marco>
   )
 }

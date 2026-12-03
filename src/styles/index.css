@@ -230,6 +230,12 @@
 ::view-transition-group(menu-activo) {
   animation-duration: 220ms;
   animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  /* Viaja por debajo del menú (su captura es transparente), así nunca tapa el texto, y sobre la captura de la
+     página (`root`), que es opaca. */
+  z-index: 1;
+}
+::view-transition-group(menu) {
+  z-index: 2;
 }
 
 @media (prefers-reduced-motion: reduce) {
