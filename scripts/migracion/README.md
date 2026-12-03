@@ -16,6 +16,9 @@ de correr los scripts: si está abierto, Windows lo bloquea y `openpyxl` falla c
 - Supabase CLI enlazado al proyecto (`supabase link`).
 - Los dos Excel fuente. Por omisión se buscan en las rutas de `extraer.py` (`CONSOLIDADO`, `ORIGINAL`); se
   pueden indicar con `--consolidado` y `--original`.
+- Opcionales, en la misma carpeta `Recursos/` (docs/03 §1.3): `colaboradores_unificar.csv` (`--unificar`) y las
+  listas de personal de RH `PERSONAL *.xlsx` (`--personal`). Si faltan, la carga funciona sin ellas. Tienen nombres,
+  correos y números de empleado: **nunca se copian al repo**.
 
 ## Pasos
 
@@ -86,7 +89,10 @@ que se cargó.
   al catálogo». «Almacén Sistemas» no se renombra: las devoluciones lo buscan por nombre.
 - **Unidad de negocio del colaborador:** la de su ubicación más frecuente. Sin ubicación (o en una externa) queda
   vacía y el asistente de entrega la pide.
-- **Puesto:** se normaliza con `puestos.csv`.
+- **Puesto:** se normaliza con `puestos.csv`; el de `colaboradores_unificar.csv` manda para las personas unificadas.
+- **Mismo colaborador:** los nombres de `colaboradores_unificar.csv` se cargan como una sola persona.
+- **Lista de personal:** si un colaborador coincide con un solo empleado de `PERSONAL *.xlsx`, se cargan su número de
+  empleado, área, correo laboral y nombre completo (docs/03 §1.3). Las dudas salen en `incidencias.csv`.
 - **Categoría:** si el modelo de LogMeIn es de otra categoría que el Tipo del Excel (una ProBook marcada Desktop),
   manda el modelo; si la diferencia viene solo de la descripción, aparece «Tipo distinto al modelo».
 - **Credenciales:** «u:admin p:…» y «admin, tersa…» se quitan de cualquier celda; el resumen dice cuántas.

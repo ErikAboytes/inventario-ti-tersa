@@ -83,6 +83,30 @@ Dos ProBook 440 G2 marcadas Desktop pasan a Laptop por su modelo de LogMeIn.
 
 Empresas (razón social y RFC) quedan pendientes: hay que pedírselas a Tersa.
 
+### 1.3 Colaboradores: unificación y lista de personal (2026-12-03)
+
+Dos fuentes nuevas, con nombres de personas, viven junto a los Excel en `Recursos/` y **no en el repositorio**:
+
+| Archivo | Qué decide |
+|---|---|
+| `colaboradores_unificar.csv` | Nombres del Excel que son la misma persona → nombre oficial y puesto. `nombre_oficial` vacío = no se une (homónimo que es otra persona) |
+| `PERSONAL *.xlsx` | Listas de personal de RH (una por empresa; hoy solo **PERSONAL CONTROL**, 39 personas de Control RVH): número de empleado, nombre completo, departamento y correo |
+
+**Unificación.** Se revisaron los 24 pares que la carga marcaba como «Posible mismo colaborador»: 22 personas se
+unen (un caso junta tres escrituras del mismo director) y un par queda aparte porque son dos personas distintas. Los registros «Prestada a…» se cargan a nombre de la persona. Resultado: 480 colaboradores (antes 503)
+y 520 asignaciones (antes 528), sin perder equipos.
+
+**Lista de personal.** Un colaborador coincide con un empleado cuando todas las palabras de su nombre están en el de
+RH, incluido el apellido paterno y algún nombre de pila («Juan Perez» ↔ «PEREZ LOPEZ JUAN CARLOS»). Si hay más de
+una opción no se completa nada y sale como incidencia. Al coincidir se cargan número de empleado, área y correo (los
+de Gmail u otros personales no), y el nombre pasa a ser el completo de RH en orden nombre + apellidos, con los acentos
+que ya tuviera. 23 de los 39 coinciden; los otros 16 no tienen equipos en el Excel y no se cargan.
+
+La empresa del colaborador **no** se corrige con la lista: en la carga sale del contrato del equipo, no de la nómina.
+
+El detector de posibles duplicados ahora también encuentra nombres con los apellidos primero («Perez Lopez
+Juan») y no compara a dos colaboradores que ya tienen números de empleado distintos.
+
 ## 2. Perfil de la hoja Consolidado
 
 1,450 filas: **1,449 equipos** + 1 fila vacía. Columnas: Operación, Serie, Descripción, Tipo, Estatus,
