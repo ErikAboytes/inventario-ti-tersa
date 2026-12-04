@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 test('una ruta protegida manda al login y recuerda a dónde regresar', async ({ page }) => {
   await page.goto('/equipos?estado=stock')
   await expect(page).toHaveURL(/\/login\?siguiente=%2Fequipos%3Festado%3Dstock$/)
-  await expect(page.getByRole('heading', { name: 'Inventario de equipos de TI' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Bienvenido' })).toBeVisible()
 })
 
 test('un QR escaneado sin sesión pide iniciar sesión para ver el equipo', async ({ page }) => {

@@ -182,7 +182,7 @@ si el correo existe. Si se llegó desde un QR, debajo del título se avisa: «In
 |           ¡Movilidad con pasión!                 |
 |                                                  |
 |        +------------------------------+          |
-|        | Inventario de equipos de TI  |          |
+|        | Bienvenido                   |          |
 |        | Correo     [...............] |          |
 |        | Contraseña [...............] |          |
 |        | [      Iniciar sesión      ] |          |

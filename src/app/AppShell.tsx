@@ -61,9 +61,6 @@ function BarraSuperior({ menu }: { menu: ElementoMenu[] }) {
         >
           <Logo variante="sin-lema" className="h-8 w-auto" />
         </NavLink>
-        <span className="hidden border-l border-borde pl-3 text-sm whitespace-nowrap text-texto-secundario xl:block">
-          Inventario de TI
-        </span>
         <div className="mx-2 hidden flex-1 justify-center md:flex">
           <BuscadorGlobal />
         </div>
