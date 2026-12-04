@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Restablece tu contraseña</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#f4f6f9;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f4f6f9" style="background-color:#f4f6f9;">
+      <tr>
+        <td align="center" style="padding:40px 16px;">
+          <table role="presentation" width="520" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:520px;background-color:#ffffff;border:1px solid #dfe4ea;">
+            <tr>
+              <td height="4" bgcolor="#0055a3" style="height:4px;line-height:4px;font-size:0;background-color:#0055a3;">&nbsp;</td>
+            </tr>
+            <tr>
+              <td style="padding:32px 40px 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:16px;letter-spacing:1px;color:#5b6675;">
+                GRUPO TERSA &middot; SISTEMAS
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:12px 40px 0;font-family:Arial,Helvetica,sans-serif;font-size:22px;line-height:30px;font-weight:bold;color:#0f1b2d;">
+                Restablece tu contraseña
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 40px 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:24px;color:#2d3748;">
+                Recibimos una solicitud para cambiar la contraseña de tu cuenta del inventario de equipos de cómputo. Para elegir una nueva, usa el botón.
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 40px 0;">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                  <tr>
+                    <td align="center" bgcolor="#0055a3" style="padding:13px 26px;background-color:#0055a3;border-radius:6px;">
+                      <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:20px;font-weight:bold;color:#ffffff;text-decoration:none;">Elegir nueva contraseña</a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:28px 40px 32px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#5b6675;">
+                El enlace es personal y vence en una hora. Si venció, vuelve a pedirlo desde «¿Olvidaste tu contraseña?». Si no lo pediste, ignora este correo: tu contraseña no cambia.
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 40px;border-top:1px solid #dfe4ea;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#8a94a3;">
+                Enviado a {{ .Email }} por el inventario de TI de Grupo Tersa. No respondas a este correo.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

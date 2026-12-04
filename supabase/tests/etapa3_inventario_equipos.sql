@@ -3,6 +3,9 @@
 -- Cada fallo lanza una excepción «FALLA: …»; si todo pasa, la última consulta devuelve 'OK'.
 begin;
 
+-- Las marcas que usan estas pruebas: en una base recién creada el catálogo está vacío.
+insert into public.marcas (nombre) values ('HP'), ('Apple') on conflict do nothing;
+
 -- nextval() no se deshace con ROLLBACK: se guarda la secuencia de SINSERIE y se restaura al final,
 -- para que la prueba no consuma números de los equipos reales.
 create temp table _secuencia on commit drop as

@@ -1,0 +1,49 @@
+# Recorte de Supabase self-hosted (self-hosted/v0.8.3) para un servidor de 2 GiB (t3.small).
+#
+# Se activa desde la carpeta del proyecto de Supabase en el servidor:
+#   cp docker-compose.recorte.yml ~/supabase-project/
+#   sh run.sh config add recorte
+#
+# El sistema solo usa base de datos, Auth, PostgREST y Edge Functions (src/features/usuarios/datos.ts).
+# Lo demás se apaga con un perfil que nunca se activa. Para encender el panel de forma temporal:
+#   docker compose --profile sin-usar up -d studio meta   (y solo por túnel SSH)
+services:
+  studio:
+    profiles: ['sin-usar']
+  meta:
+    profiles: ['sin-usar']
+  realtime:
+    profiles: ['sin-usar']
+  storage:
+    profiles: ['sin-usar']
+  imgproxy:
+    profiles: ['sin-usar']
+  supavisor:
+    profiles: ['sin-usar']
+
+  # El gateway esperaba al panel; sin él arranca solo. Escucha solo en el propio servidor:
+  # Caddy publica hacia internet únicamente /auth/v1, /rest/v1 y /functions/v1.
+  api-gw:
+    depends_on: !reset {}
+    ports: !override
+      - 127.0.0.1:8000:8000/tcp
+
+  # Sin el pooler, la base se publica solo en el propio servidor y se usa por túnel SSH (usuario postgres).
+  db:
+    ports:
+      - 127.0.0.1:5432:5432/tcp
+
+  # Plantillas de correo en español. Auth las lee por HTTP desde la red interna.
+  templates-server:
+    image: caddy:2-alpine
+    command: ['caddy', 'file-server', '-r', '/templates', '--listen', ':80']
+    restart: unless-stopped
+    volumes:
+      - ./volumes/templates:/templates:ro
+
+  auth:
+    environment:
+      GOTRUE_MAILER_TEMPLATES_INVITE: 'http://templates-server/invite.html'
+      GOTRUE_MAILER_SUBJECTS_INVITE: 'Tu acceso al inventario de TI de Grupo Tersa'
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: 'http://templates-server/recovery.html'
+      GOTRUE_MAILER_SUBJECTS_RECOVERY: 'Restablece tu contraseña del inventario de TI'

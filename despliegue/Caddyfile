@@ -1,0 +1,28 @@
+# Página y API en un solo nombre. Caddy obtiene y renueva el certificado HTTPS por su cuenta.
+# DOMINIO llega como variable de entorno del contenedor (ver despliegue/README.md).
+# Las cabeceras repiten las de netlify.toml.
+{$DOMINIO} {
+	encode gzip
+
+	# API: solo lo que usa la página. El resto del gateway (panel, Realtime, Storage) no se publica.
+	@api path /auth/v1/* /rest/v1/* /functions/v1/*
+	handle @api {
+		reverse_proxy 127.0.0.1:8000
+	}
+
+	handle {
+		root * /srv
+		header {
+			X-Frame-Options DENY
+			X-Content-Type-Options nosniff
+			Referrer-Policy strict-origin-when-cross-origin
+			X-Robots-Tag "noindex, nofollow"
+			Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		}
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		# Rutas internas de la SPA (por ejemplo /equipos/…) caen en index.html.
+		try_files {path} /index.html
+		file_server
+	}
+}
