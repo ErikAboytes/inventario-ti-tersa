@@ -44,7 +44,8 @@ CONSOLIDADO = RECURSOS / "Inventario_consolidado_HP_TERSA_v4.xlsx"
 ORIGINAL = Path.home() / "OneDrive/Desktop/Docs/INVENTARIO TERSA ACTUALIZADO 20-07-26.xlsx"
 # Fuentes con nombres de personas: viven junto a los Excel, nunca en el repo (docs/03 §1.3).
 UNIFICAR = RECURSOS / "colaboradores_unificar.csv"
-PERSONAL = sorted(RECURSOS.glob("PERSONAL *.xlsx"))
+# Listas de personal de RH: la primera manda cuando un número de empleado está en varias (la más reciente primero).
+PERSONAL = [r for r in [RECURSOS / "Personal.csv"] if r.exists()] + sorted(RECURSOS.glob("PERSONAL *.xlsx"))
 
 HOY = dt.date.today().isoformat()
 
@@ -421,10 +422,20 @@ class Colaborador:
     numero_empleado: str = ""
     email: str = ""
     area: str = ""
+    ubicacion_rh: str = ""  # mapeos/tiendas_rh.csv; manda sobre la de sus equipos
+    activo: bool = True  # False si RH lo tiene en «Baja»
 
     @property
     def puesto(self) -> str:
         return self.puestos.most_common(1)[0][0] if self.puestos else ""
+
+    @property
+    def ubicacion_equipos(self) -> str:
+        return self.ubicaciones.most_common(1)[0][0] if self.ubicaciones else ""
+
+    @property
+    def ubicacion(self) -> str:
+        return self.ubicacion_rh or self.ubicacion_equipos
 
 
 class Migracion:
@@ -438,6 +449,7 @@ class Migracion:
         # colaboradores_unificar.csv: texto del Excel → nombre oficial, y el puesto que se le queda.
         self.unificar: dict[str, str] = {}
         self.puesto_unificado: dict[str, str] = {}
+        self.forzar_empleado: dict[str, str] = {}  # clave del nombre → número de empleado (casos dudosos)
         self.personal_completados = 0
 
     def cargar_unificar(self, ruta: Path | None):
@@ -448,9 +460,15 @@ class Migracion:
         with ruta.open(encoding="utf-8-sig", newline="") as f:
             for r in csv.DictReader(f):
                 oficial = limpio(r.get("nombre_oficial"))
+                variantes = r["nombre_en_excel"].split(" / ")
+                numero = limpio(r.get("numero_empleado"))
+                if numero:  # columna opcional: fija el empleado de la lista de RH cuando el cruce es dudoso
+                    for n in [oficial, *variantes]:
+                        if n:
+                            self.forzar_empleado[clave(n)] = numero
                 if not oficial:
                     continue  # vacío = se deja como está (p. ej. homónimo que es otra persona)
-                for variante in r["nombre_en_excel"].split(" / "):
+                for variante in variantes:
                     self.unificar[clave(variante)] = oficial
                 if limpio(r.get("puesto_oficial")):
                     self.puesto_unificado[clave(oficial)] = limpio(r["puesto_oficial"])
@@ -467,6 +485,10 @@ class Migracion:
             (clave(r["marca"]), clave(r["modelo"])): r["categoria"] for r in leer_csv("catalogo_modelos.csv")
         }
         self.puestos = {clave(r["original"]): r["puesto"] for r in leer_csv("puestos.csv")}
+        self.tiendas_rh = {clave(r["tienda_rh"]): r for r in leer_csv("tiendas_rh.csv")}
+        for t in self.tiendas_rh.values():
+            if t["ubicacion"] and t["ubicacion"] not in self.catalogo_ubicaciones:
+                self.incidencia("Ubicación fuera de catálogo", "", f"tiendas_rh.csv: «{t['tienda_rh']}» → «{t['ubicacion']}»")
         for nombre, u in self.catalogo_ubicaciones.items():
             if u["unidad"] and u["unidad"] not in self.unidades:
                 self.incidencia("Unidad fuera de catálogo", "", f"«{nombre}» usa «{u['unidad']}», que no está en catalogo_unidades.csv")
@@ -488,10 +510,11 @@ class Migracion:
         return sugerido
 
     def unidad_de(self, c: "Colaborador") -> str:
-        """Unidad de negocio de la ubicación más frecuente del colaborador."""
-        if not c.ubicaciones:
+        """Unidad de negocio de la ubicación del colaborador (la de RH o, si no hay, la más frecuente de sus equipos)."""
+        if not c.ubicacion:
             return ""
-        return self.ubicaciones.get(c.ubicaciones.most_common(1)[0][0], {}).get("unidad", "")
+        u = self.ubicaciones.get(c.ubicacion) or getattr(self, "catalogo_ubicaciones", {}).get(c.ubicacion, {})
+        return u.get("unidad", "")
 
     # ── Colaboradores ──
     def colaborador(self, usuario: str, ubicacion: str, operacion: str, puesto: str, serie: str = "", origen: str = "") -> str:
@@ -814,12 +837,6 @@ def procesar(m: Migracion, consolidado: list[dict], puestos: dict, otros: list[d
             detalle = " / ".join(f"{c or '—'}, {s or '—'} ({n})" for (c, s), n in difiere.most_common())
             m.incidencia("Ciudad del Excel distinta al catálogo", "",
                          f"«{nombre}» es {u['ciudad'] or '—'}, {u['estado'] or '—'} en el catálogo; el Excel dice {detalle}", "")
-    # Colaboradores sin unidad de negocio (sin ubicación o en una externa): el asistente de entrega la pide.
-    sin_unidad = sum(1 for c in m.colaboradores.values() if c.tipo == "persona" and not m.unidad_de(c))
-    if sin_unidad:
-        m.incidencia("Colaboradores sin unidad de negocio", "",
-                     f"{sin_unidad} personas sin ubicación o en una ubicación externa; se pide al registrar su entrega", "")
-
     # El puesto que colaboradores_unificar.csv fija para una persona unificada manda sobre el más frecuente.
     for c in m.colaboradores.values():
         fijo = m.puesto_unificado.get(clave(c.nombre))
@@ -830,7 +847,14 @@ def procesar(m: Migracion, consolidado: list[dict], puestos: dict, otros: list[d
 # ── Lista de personal de RH (docs/03 §1.3) ────────────────────────────────────────────────────────
 
 CONECTORES_NOMBRE = {"DE", "DEL", "LA", "LAS", "LOS", "Y"}
-CORREOS_PERSONALES = {"gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "yahoo.com.mx", "live.com", "icloud.com"}
+DOMINIOS_MAL_ESCRITOS = {"gurpotersa.com.mx": "grupotersa.com.mx"}
+
+
+def correo_laboral(dominio: str) -> bool:
+    """Solo se carga el correo de un dominio de la empresa (grupotersa.com.mx, peugeottersa.com.mx…); otro es personal."""
+    return "tersa" in dominio
+
+
 AREAS_ACENTOS = {"ADMINISTRACION": "Administración", "AUDITORIA": "Auditoría", "DIRECCION": "Dirección",
                  "FUNDACION": "Fundación", "JURIDICO": "Jurídico", "TESORERIA": "Tesorería", "IT": "IT",
                  "NOMINAS": "Nóminas", "CONTABILIDAD": "Contabilidad", "GENERAL": "General"}
@@ -853,22 +877,47 @@ def partes_nombre_rh(nombre: str) -> tuple[list[str], list[str], list[str]]:
     return t[:1], t[1:i + 1], t[i + 1:]
 
 
+# Columnas que se leen de las listas de RH, por nombre exacto. Nada más: CURP, RFC, fechas, correo personal, sexo y
+# Validacion_portal (fecha de nacimiento codificada) nunca se leen aunque vengan en el archivo.
+COLUMNAS_RH = {
+    "numero": {"NOEMP", "NO. EMP."}, "nombre_rh": {"NOMBRECOMPLETO", "NOMBRE COMPLETO"},
+    "email": {"CORREO", "CORREOELECTRONICO"}, "area": {"DEPARTAMENTO"}, "puesto": {"PUESTO"},
+    "tienda": {"TIENDAAGENCIA"}, "estatus": {"ESTATUS_EMPLEADO"},
+}
+
+
 def leer_personal(rutas: list[Path]) -> list[dict]:
-    """Listas de personal de RH (una por empresa). Columnas: No. Emp., Nombre Completo, Departamento, CorreoElectronico."""
-    personal = []
+    """Listas de personal de RH (.csv o .xlsx). Si un número de empleado está en varias, manda la primera lista y las
+    siguientes solo llenan lo que falte (p. ej. el Departamento de PERSONAL CONTROL)."""
+    por_numero: dict[str, dict] = {}
     for ruta in rutas:
-        ws = openpyxl.load_workbook(ruta, read_only=True, data_only=True).worksheets[0]
-        for f in hoja_como_dicts(ws):
-            col = {clave(k): v for k, v in f.items() if k}
-            buscar = lambda *ps: next((limpio(v) for k, v in col.items() if any(p in k for p in ps)), "")
-            nombre = buscar("NOMBRE")
-            if not nombre:
+        if ruta.suffix.lower() == ".csv":
+            with ruta.open(encoding="utf-8-sig", newline="") as f:
+                filas = [{**r, "_fila": i} for i, r in enumerate(csv.DictReader(f), 2)]
+        else:
+            filas = hoja_como_dicts(openpyxl.load_workbook(ruta, read_only=True, data_only=True).worksheets[0])
+        for f in filas:
+            col = {clave(k): v for k, v in f.items() if k and k != "_fila"}
+            p = {campo: next((limpio(col[k]) for k in nombres if k in col), "") for campo, nombres in COLUMNAS_RH.items()}
+            if not p["nombre_rh"]:
                 continue
-            numero = buscar("EMP")
-            personal.append({"numero": numero[:-2] if numero.endswith(".0") else numero, "nombre_rh": nombre,
-                             "area": buscar("DEPARTAMENTO"), "email": buscar("CORREO").lower(),
-                             "archivo": ruta.name, "fila": f["_fila"]})
-    return personal
+            p["numero"] = p["numero"][:-2] if p["numero"].endswith(".0") else p["numero"]
+            usuario, _, dominio = p["email"].lower().partition("@")
+            p["email"] = f"{usuario}@{DOMINIOS_MAL_ESCRITOS.get(dominio, dominio)}" if dominio else ""
+            p["archivo"], p["fila"] = ruta.name, f["_fila"]
+            previo = por_numero.get(p["numero"] or f"{ruta.name}:{f['_fila']}")
+            if previo:
+                for campo, valor in p.items():
+                    if valor and not previo.get(campo):
+                        previo[campo] = valor
+            else:
+                por_numero[p["numero"] or f"{ruta.name}:{f['_fila']}"] = p
+    return list(por_numero.values())
+
+
+def puesto_sin_nivel(puesto: str) -> str:
+    """«GERENTE DE TIENDA B» → «GERENTE DE TIENDA»; «ASESOR DE VENTAS CAMION JR B» → «ASESOR DE VENTAS CAMION»."""
+    return re.sub(r"(\s+(A|B|C|JR\.?|SR\.?))+$", "", clave(puesto))
 
 
 def nombre_oficial_rh(nombre_rh: str, conocidas: list[str]) -> str:
@@ -894,19 +943,35 @@ def cruzar_personal(m: Migracion, personal: list[dict]):
         return
     personas = [c for c in m.colaboradores.values() if c.tipo == "persona"]
     candidatos: dict[str, list[int]] = collections.defaultdict(list)  # clave del colaborador → índices de personal
+    # Casos dudosos resueltos a mano en colaboradores_unificar.csv (columna numero_empleado).
+    indice = {p["numero"]: i for i, p in enumerate(personal) if p["numero"]}
+    forzados: dict[str, int] = {}
+    for c in personas:
+        numero = next((m.forzar_empleado[k] for k in [clave(c.nombre), *map(clave, c.variantes)] if k in m.forzar_empleado), "")
+        if numero in indice:
+            forzados[c.clave] = indice[numero]
+        elif numero:
+            m.incidencia("Empleado fijado que no está en la lista", "", f"«{c.nombre}»: el número {numero} no aparece en las listas de RH", "")
     for i, p in enumerate(personal):
+        if i in forzados.values():
+            continue
         paterno, _, nombres = partes_nombre_rh(p["nombre_rh"])
         tp = tokens_nombre(p["nombre_rh"])
         for c in personas:
+            if c.clave in forzados:
+                continue
             tc = tokens_nombre(c.nombre)
             if len(tc) >= 2 and tc <= tp and set(paterno) & tc and tokens_nombre(" ".join(nombres)) & tc:
                 candidatos[c.clave].append(i)
+    for k, i in forzados.items():
+        candidatos[k] = [i]
     por_empleado = collections.defaultdict(list)
     for k, idx in candidatos.items():
         for i in idx:
             por_empleado[i].append(k)
 
     completados = 0
+    m.tiendas_sin_mapeo = collections.Counter()
     for k, idx in sorted(candidatos.items()):
         c = m.colaboradores[k]
         if len(idx) > 1:
@@ -927,13 +992,33 @@ def cruzar_personal(m: Migracion, personal: list[dict]):
         c.nombre = nuevo
         c.numero_empleado = p["numero"]
         c.area = area_de(p["area"])
+        # Puesto de nómina sin nivel (mapeos/puestos.csv); manda sobre el del inventario y el de colaboradores_unificar.
+        puesto = m.puesto(puesto_sin_nivel(p["puesto"]), "", f"Lista de personal ({p['archivo']} fila {p['fila']})")
+        if puesto:
+            c.puestos = collections.Counter({puesto: 1})
+        # Tienda o área de RH → ubicación oficial (mapeos/tiendas_rh.csv).
+        if p["tienda"]:
+            tienda = m.tiendas_rh.get(clave(p["tienda"]))
+            if not tienda:
+                m.tiendas_sin_mapeo[p["tienda"]] += 1
+            else:
+                c.area = c.area or tienda["area"]
+                if tienda["ubicacion"]:
+                    if c.ubicacion_equipos and c.ubicacion_equipos != tienda["ubicacion"]:
+                        m.incidencia("Ubicación de RH distinta a la de sus equipos", "",
+                                     f"«{c.nombre}»: RH dice {tienda['ubicacion']}; sus equipos están en {c.ubicacion_equipos}", "")
+                    c.ubicacion_rh = tienda["ubicacion"]
+        if clave(p["estatus"]) == "BAJA":
+            c.activo = False
         dominio = p["email"].rpartition("@")[2]
-        if p["email"] and dominio not in CORREOS_PERSONALES:
+        if p["email"] and correo_laboral(dominio):
             c.email = p["email"]
         elif p["email"]:
             m.incidencia("Correo personal no cargado", "", f"«{c.nombre}»: el correo de la lista no es laboral ({dominio})", "")
         completados += 1
-    sin_equipo = [i for i in range(len(personal)) if i not in por_empleado]
+    for tienda, n in sorted(m.tiendas_sin_mapeo.items()):
+        m.incidencia("Tienda de RH sin mapeo", "", f"«{tienda}» ({n} colaboradores); agrégala a mapeos/tiendas_rh.csv", "")
+    sin_equipo = [i for i in range(len(personal)) if i not in por_empleado and i not in forzados.values()]
     if sin_equipo:
         m.incidencia("Empleados sin colaborador en el inventario", "",
                      f"{len(sin_equipo)} de {len(personal)} personas de la lista no tienen equipos en el Excel; no se cargan", "")
@@ -944,6 +1029,17 @@ def revisar_colaboradores(m: Migracion):
     """Homónimos posibles (docs/03 §8). No se fusionan solos: se reportan para decidir a mano
     (o se agregan a colaboradores_unificar.csv)."""
     personas = sorted((c for c in m.colaboradores.values() if c.tipo == "persona"), key=lambda c: c.clave)
+    # Sin unidad de negocio (sin ubicación o en una externa): el asistente de entrega la pide.
+    sin_unidad = sum(1 for c in personas if not m.unidad_de(c))
+    if sin_unidad:
+        m.incidencia("Colaboradores sin unidad de negocio", "",
+                     f"{sin_unidad} personas sin ubicación o en una ubicación externa; se pide al registrar su entrega", "")
+    # Dados de baja en RH que todavía tienen equipo: el panel los muestra como «colaborador de baja».
+    asignados = collections.Counter(e.colaborador for e in m.equipos if e.colaborador and e.estado == "asignado")
+    for c in personas:
+        if not c.activo and asignados[c.clave]:
+            m.incidencia("Colaborador dado de baja con equipo asignado", "",
+                         f"«{c.nombre}» (empleado {c.numero_empleado}) tiene {asignados[c.clave]} equipo(s) asignado(s); recuperarlos o reasignarlos", "")
     for c in personas:
         if len(c.nombre.split()) < 2:
             m.incidencia("Colaborador con nombre incompleto", "", f"«{c.nombre}»: revisar si es una persona", "")
@@ -1055,16 +1151,16 @@ def generar_sql(m: Migracion, asignaciones: list[dict], conteos: dict) -> str:
         "\n-- Colaboradores (personas y genéricos ligados a su sucursal, D8); la unidad es la de su ubicación.",
         "create temp table imp_colaboradores (id uuid default gen_random_uuid(), clave text primary key,\n"
         "  nombre text, puesto text, tipo text, empresa text, ubicacion text, unidad text,\n"
-        "  numero_empleado text, email text, area text) on commit drop;",
-        "insert into imp_colaboradores (clave, nombre, puesto, tipo, empresa, ubicacion, unidad, numero_empleado, email, area) values\n  "
+        "  numero_empleado text, email text, area text, activo boolean) on commit drop;",
+        "insert into imp_colaboradores (clave, nombre, puesto, tipo, empresa, ubicacion, unidad, numero_empleado, email, area,\n"
+        "  activo) values\n  "
         + valores([[c.clave, c.nombre, c.puesto, c.tipo,
-                    (c.empresas.most_common(1)[0][0] if c.empresas else ""),
-                    (c.ubicaciones.most_common(1)[0][0] if c.ubicaciones else ""), m.unidad_de(c),
-                    c.numero_empleado, c.email, c.area]
+                    (c.empresas.most_common(1)[0][0] if c.empresas else ""), c.ubicacion, m.unidad_de(c),
+                    c.numero_empleado, c.email, c.area, c.activo]
                    for c in colaboradores]) + ";",
         "insert into public.colaboradores (id, nombre_completo, puesto, tipo, empresa_id, ubicacion_id, unidad_negocio_id,\n"
-        "  numero_empleado, email, area)\n"
-        "select i.id, i.nombre, i.puesto, i.tipo, em.id, ub.id, un.id, i.numero_empleado, i.email, i.area\n"
+        "  numero_empleado, email, area, activo)\n"
+        "select i.id, i.nombre, i.puesto, i.tipo, em.id, ub.id, un.id, i.numero_empleado, i.email, i.area, i.activo\n"
         "from imp_colaboradores i\n"
         "left join public.empresas em on em.clave = i.empresa\n"
         "left join public.ubicaciones ub on public.normalizar_texto(ub.nombre) = public.normalizar_texto(i.ubicacion)\n"
@@ -1228,9 +1324,11 @@ def main():
         [{"nombre": c.nombre, "tipo": c.tipo, "puesto": c.puesto, "numero_empleado": c.numero_empleado,
           "email": c.email, "area": c.area,
           "empresa": c.empresas.most_common(1)[0][0] if c.empresas else "",
-          "ubicacion": c.ubicaciones.most_common(1)[0][0] if c.ubicaciones else "", "unidad_negocio": m.unidad_de(c),
+          "ubicacion": c.ubicacion, "ubicacion_equipos": c.ubicacion_equipos, "unidad_negocio": m.unidad_de(c),
+          "activo": "si" if c.activo else "no",
           "variantes": " / ".join(sorted(c.variantes))} for c in sorted(m.colaboradores.values(), key=lambda c: c.clave)],
-        ["nombre", "tipo", "puesto", "numero_empleado", "email", "area", "empresa", "ubicacion", "unidad_negocio", "variantes"],
+        ["nombre", "tipo", "puesto", "numero_empleado", "email", "area", "activo", "empresa", "ubicacion", "ubicacion_equipos",
+         "unidad_negocio", "variantes"],
     )
     escribir_csv(
         SALIDA / "asignaciones.csv",
@@ -1255,9 +1353,11 @@ def main():
         f"- Catálogos: **{len({c.puesto for c in m.colaboradores.values() if c.puesto}):,}** puestos distintos · "
         f"unidad de negocio en **{sum(1 for c in m.colaboradores.values() if m.unidad_de(c)):,}** de {len(m.colaboradores):,} colaboradores",
         f"- Especificaciones: **{sum(1 for e in m.equipos if e.cpu or e.ram_gb or e.almacenamiento):,}** equipos con procesador, RAM o almacenamiento · credenciales quitadas de **{credenciales_quitadas}** celdas",
-        f"- Personal de RH: **{m.personal_completados:,}** colaboradores completados (número de empleado, correo y área) de "
-        f"{len(personal):,} personas en {len(args.personal)} lista(s) · **{len(m.unificar):,}** nombres del Excel unificados por "
-        f"colaboradores_unificar.csv",
+        f"- Personal de RH: **{m.personal_completados:,}** colaboradores completados (número, correo, puesto, área y ubicación) de "
+        f"{len(personal):,} personas en {len(args.personal)} lista(s) · **{sum(1 for c in m.colaboradores.values() if not c.activo):,}** "
+        f"dados de baja (**{sum(1 for i in m.incidencias if i['tipo'] == 'Colaborador dado de baja con equipo asignado'):,}** con equipo) · "
+        f"ubicación de RH en **{sum(1 for c in m.colaboradores.values() if c.ubicacion_rh):,}** · "
+        f"**{len(m.unificar):,}** nombres del Excel unificados por colaboradores_unificar.csv",
         f"- Incidencias: **{len(m.incidencias):,}** (ver incidencias.csv)\n",
         tabla("Por estado", collections.Counter(e.estado for e in m.equipos)),
         tabla("Por categoría", collections.Counter(e.categoria for e in m.equipos)),

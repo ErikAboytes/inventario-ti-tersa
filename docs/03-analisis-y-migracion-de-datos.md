@@ -107,6 +107,25 @@ La empresa del colaborador **no** se corrige con la lista: en la carga sale del 
 El detector de posibles duplicados ahora también encuentra nombres con los apellidos primero («Perez Lopez
 Juan») y no compara a dos colaboradores que ya tienen números de empleado distintos.
 
+#### Lista de nómina de RH (2026-12-04)
+
+`Recursos/Personal.csv` trae 482 empleados de Tecnicentro Royal y Control RVH con estatus Alta, Cambio o Baja.
+Manda sobre PERSONAL CONTROL cuando un número de empleado está en las dos. Se leen solo número, nombre, correo,
+puesto, tienda y estatus; la copia ya no trae CURP, RFC, fecha de nacimiento ni correo personal, y `Validacion_portal`
+(fecha de nacimiento codificada) y Sexo se ignoran.
+
+| Dato | Regla |
+|---|---|
+| Puesto | El de nómina sin nivel («GERENTE DE TIENDA B» → «Gerente de Tienda»), normalizado con `puestos.csv` |
+| Ubicación | `mapeos/tiendas_rh.csv` relaciona las 73 tiendas y áreas de RH con el catálogo. Manda sobre la ubicación de sus equipos; si difieren sale «Ubicación de RH distinta a la de sus equipos». Los equipos no se mueven |
+| Área | Departamento de PERSONAL CONTROL o el área de `tiendas_rh.csv` (Auditoría, Fiscal, IT…) |
+| Correo | Solo dominios de la empresa; «gurpotersa» se corrige a «grupotersa» |
+| Baja | El colaborador se carga inactivo y sus equipos siguen asignados: el panel los cuenta como «colaborador de baja» para recuperarlos |
+
+Resultado: 183 colaboradores completados; 22 dados de baja, todos con equipo asignado. Los casos dudosos (dos
+empleados con el mismo nombre corto, o dos registros que son una misma persona) se resolvieron en
+`colaboradores_unificar.csv` con su columna `numero_empleado`. Quedan 477 colaboradores y 517 asignaciones.
+
 ## 2. Perfil de la hoja Consolidado
 
 1,450 filas: **1,449 equipos** + 1 fila vacía. Columnas: Operación, Serie, Descripción, Tipo, Estatus,

@@ -17,8 +17,10 @@ de correr los scripts: si está abierto, Windows lo bloquea y `openpyxl` falla c
 - Los dos Excel fuente. Por omisión se buscan en las rutas de `extraer.py` (`CONSOLIDADO`, `ORIGINAL`); se
   pueden indicar con `--consolidado` y `--original`.
 - Opcionales, en la misma carpeta `Recursos/` (docs/03 §1.3): `colaboradores_unificar.csv` (`--unificar`) y las
-  listas de personal de RH `PERSONAL *.xlsx` (`--personal`). Si faltan, la carga funciona sin ellas. Tienen nombres,
-  correos y números de empleado: **nunca se copian al repo**.
+  listas de personal de RH `Personal.csv` y `PERSONAL *.xlsx` (`--personal`). Si faltan, la carga funciona sin ellas.
+  Tienen nombres, correos y números de empleado: **nunca se copian al repo**. De las listas solo se leen número,
+  nombre, correo, departamento, puesto, tienda y estatus; CURP, RFC, fechas, sexo y `Validacion_portal` (fecha de
+  nacimiento codificada) se ignoran aunque vengan en el archivo.
 
 ## Pasos
 
@@ -57,7 +59,8 @@ Tablas revisadas a mano y versionadas (no contienen datos personales). Se abren 
 | `estados.csv` | Estatus del Excel → estado del sistema (y motivo de desactivación) |
 | `modelos.csv` | Descripción libre → marca, modelo y número de producto |
 | `ubicaciones.csv` | Texto de ubicación → ubicación oficial, tipo y detalle (caja, cajón, mueble…). Vacío = sin ubicación |
-| `puestos.csv` | Texto de puesto → puesto oficial («GERENTE DE TIENRDA» → «Gerente de Tienda»). Vacío = no es un puesto |
+| `puestos.csv` | Texto de puesto → puesto oficial («GERENTE DE TIENRDA» → «Gerente de Tienda»). Vacío = no es un puesto. Incluye los puestos de nómina sin nivel |
+| `tiendas_rh.csv` | Tienda o área de la lista de RH → ubicación oficial y área («MEXICALI LOPEZ MATEOS» → Tersa López Mateos). Ubicación vacía = no se sabe con certeza; se conserva la de los equipos |
 | `catalogo_ubicaciones.csv` | **Catálogo oficial** de ubicaciones: tipo, ciudad, estado y unidad de negocio de cada una |
 | `catalogo_unidades.csv` | **Catálogo oficial** de unidades de negocio |
 | `catalogo_modelos.csv` | **Catálogo oficial** de modelos (marca, modelo, categoría) |
@@ -87,12 +90,16 @@ que se cargó.
 - **Ubicaciones y unidades:** se cargan todas las de `catalogo_ubicaciones.csv` y `catalogo_unidades.csv`, con la
   ciudad y el estado del catálogo. Si la columna Ciudad del Excel dice otra cosa, aparece «Ciudad del Excel distinta
   al catálogo». «Almacén Sistemas» no se renombra: las devoluciones lo buscan por nombre.
-- **Unidad de negocio del colaborador:** la de su ubicación más frecuente. Sin ubicación (o en una externa) queda
-  vacía y el asistente de entrega la pide.
-- **Puesto:** se normaliza con `puestos.csv`; el de `colaboradores_unificar.csv` manda para las personas unificadas.
-- **Mismo colaborador:** los nombres de `colaboradores_unificar.csv` se cargan como una sola persona.
-- **Lista de personal:** si un colaborador coincide con un solo empleado de `PERSONAL *.xlsx`, se cargan su número de
-  empleado, área, correo laboral y nombre completo (docs/03 §1.3). Las dudas salen en `incidencias.csv`.
+- **Ubicación y unidad del colaborador:** la de RH (`tiendas_rh.csv`) si la hay; si no, la más frecuente de sus
+  equipos. Sin ubicación (o en una externa) la unidad queda vacía y el asistente de entrega la pide.
+- **Puesto:** el de nómina sin nivel («GERENTE DE TIENDA B» → «Gerente de Tienda»); si no está en RH, el de
+  `colaboradores_unificar.csv` y luego el del Excel, todos normalizados con `puestos.csv`.
+- **Mismo colaborador:** los nombres de `colaboradores_unificar.csv` se cargan como una sola persona. Su columna
+  opcional `numero_empleado` fija el empleado de RH cuando el cruce es dudoso.
+- **Lista de personal:** si un colaborador coincide con un solo empleado, se cargan su número, nombre completo, correo
+  laboral (solo dominios de la empresa), área, puesto y ubicación (docs/03 §1.3). Si RH lo tiene en «Baja» se carga
+  inactivo y sus equipos siguen asignados: el panel los cuenta como «colaborador de baja». Las dudas salen en
+  `incidencias.csv`.
 - **Categoría:** si el modelo de LogMeIn es de otra categoría que el Tipo del Excel (una ProBook marcada Desktop),
   manda el modelo; si la diferencia viene solo de la descripción, aparece «Tipo distinto al modelo».
 - **Credenciales:** «u:admin p:…» y «admin, tersa…» se quitan de cualquier celda; el resumen dice cuántas.
