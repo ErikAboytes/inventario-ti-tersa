@@ -43,7 +43,10 @@ export function Login() {
   }
 
   return (
-    <PantallaAcceso titulo="Inventario de equipos de TI">
+    <PantallaAcceso titulo="Bienvenido">
+      <p className="-mt-3 text-sm text-texto-secundario">
+        Ingresa tus credenciales para iniciar sesión.
+      </p>
       {vieneDeQr(siguiente) ? (
         <p className="-mt-3 rounded-control bg-marca-azul-50 px-3 py-2 text-sm text-marca-azul">
           Inicia sesión para ver el equipo.
