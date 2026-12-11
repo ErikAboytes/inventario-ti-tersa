@@ -67,6 +67,11 @@ jobs:
             echo "::endgroup::"
           done
 
+      # Si algo falla, el log de Postgres dice por qué (p. ej. si el servidor se cayó).
+      - name: Log de la base de datos
+        if: failure()
+        run: docker logs --tail 200 "$(docker ps -aq --filter name=supabase_db_)"
+
       - name: Detener Supabase
         if: always()
         run: supabase stop --no-backup
