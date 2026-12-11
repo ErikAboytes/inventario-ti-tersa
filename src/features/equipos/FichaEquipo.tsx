@@ -1,11 +1,12 @@
 import clsx from 'clsx'
 import { QrCode } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { EncabezadoPagina } from '@/components/ui/EncabezadoPagina'
 import { MenuAcciones, type OpcionMenu } from '@/components/ui/MenuAcciones'
 import { StatusBadge } from '@/components/ui/StatusBadge'
+import { Dato, Tarjeta } from '@/components/ui/Tarjeta'
 import { EsqueletoDetalle } from '@/components/EsqueletoDetalle'
 import { useEsAdmin } from '@/features/auth/contexto'
 import { NoEncontrada } from '@/features/errores/NoEncontrada'
@@ -312,25 +313,5 @@ function Historial({ id }: { id: string }) {
         </ol>
       )}
     </Tarjeta>
-  )
-}
-
-function Tarjeta({ titulo, id, children }: { titulo: string; id: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="rounded-tarjeta border border-borde bg-superficie p-6">
-      <h2 id={id} className="mb-4 text-base font-semibold">
-        {titulo}
-      </h2>
-      {children}
-    </section>
-  )
-}
-
-function Dato({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-sm text-texto-secundario">{titulo}</dt>
-      <dd className="break-words">{children}</dd>
-    </div>
   )
 }

@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Confirmacion } from '@/components/ui/Confirmacion'
 import { EncabezadoPagina } from '@/components/ui/EncabezadoPagina'
 import { Etiqueta, EtiquetaActiva } from '@/components/ui/Etiqueta'
+import { Dato } from '@/components/ui/Tarjeta'
 import { useAvisos } from '@/components/ui/avisosContexto'
 import { EsqueletoDetalle } from '@/components/EsqueletoDetalle'
 import { EquiposDeColaborador } from '@/features/asignaciones/EquiposDeColaborador'
@@ -140,15 +141,6 @@ export function FichaColaborador() {
           ? 'Dejará de aparecer al registrar entregas. Su historial se conserva y se puede reactivar después.'
           : 'Volverá a aparecer al registrar entregas.'}
       </Confirmacion>
-    </div>
-  )
-}
-
-function Dato({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-sm text-texto-secundario">{titulo}</dt>
-      <dd>{children}</dd>
     </div>
   )
 }
