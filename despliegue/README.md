@@ -21,7 +21,7 @@ La operación del día a día (publicar, respaldos, actualizaciones, llaves y fa
 mkdir -p ~/caddy/dist   # aquí va el contenido de dist/
 docker run -d --name caddy --restart unless-stopped --network host -e DOMINIO=<dominio> \
   -v ~/caddy/Caddyfile:/etc/caddy/Caddyfile:ro -v ~/caddy/dist:/srv:ro \
-  -v caddy_data:/data -v caddy_config:/config caddy:2-alpine
+  -v caddy_data:/data -v caddy_config:/config caddy:2.11.9-alpine
 ```
 
 La página se compila y se copia a `~/caddy/dist/` con `publicar.sh` (`VITE_SUPABASE_URL` y `VITE_URL_PUBLICA` =

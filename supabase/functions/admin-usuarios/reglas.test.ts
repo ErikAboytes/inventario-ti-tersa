@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { cambioSobreSiMismo, mensajeDeFallo, urlDeInvitacion, validarSolicitud } from './reglas'
+import {
+  cabecerasCors,
+  cambioSobreSiMismo,
+  leerOrigenes,
+  mensajeDeFallo,
+  origenAceptado,
+  urlDeInvitacion,
+  validarSolicitud,
+} from './reglas'
 
 const ID = '0e8f4a2b-1c3d-4e5f-8a9b-0c1d2e3f4a5b'
 
@@ -68,6 +76,34 @@ describe('admin-usuarios · reglas', () => {
     )
     expect(urlDeInvitacion('javascript:alert(1)')).toBeNull()
     expect(urlDeInvitacion(null)).toBeNull()
+  })
+
+  it('lee la lista de orígenes permitidos y descarta lo que no es http(s)', () => {
+    expect(
+      leerOrigenes(' https://inventario.ejemplo.com/ruta , http://localhost:5173,javascript:x,, '),
+    ).toEqual(['https://inventario.ejemplo.com', 'http://localhost:5173'])
+    expect(leerOrigenes(undefined)).toEqual([])
+  })
+
+  it('con lista, CORS solo responde a esos orígenes y nunca con comodín', () => {
+    const lista = ['https://inventario.ejemplo.com']
+    expect(origenAceptado('https://inventario.ejemplo.com', lista)).toBe(true)
+    expect(origenAceptado('https://ataque.ejemplo.net', lista)).toBe(false)
+    // Sin Origin no es un navegador: lo filtra el JWT de Administrador.
+    expect(origenAceptado(null, lista)).toBe(true)
+
+    expect(cabecerasCors('https://inventario.ejemplo.com', lista)).toMatchObject({
+      'Access-Control-Allow-Origin': 'https://inventario.ejemplo.com',
+      Vary: 'Origin',
+    })
+    expect(cabecerasCors('https://ataque.ejemplo.net', lista)).not.toHaveProperty(
+      'Access-Control-Allow-Origin',
+    )
+  })
+
+  it('sin lista configurada se conserva el comportamiento anterior', () => {
+    expect(origenAceptado('https://cualquiera.net', [])).toBe(true)
+    expect(cabecerasCors('https://cualquiera.net', [])['Access-Control-Allow-Origin']).toBe('*')
   })
 
   it('traduce los errores de Supabase sin mostrar detalles técnicos', () => {

@@ -4,26 +4,34 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0'
 import {
   BLOQUEO_INDEFINIDO,
+  cabecerasCors,
   cambioSobreSiMismo,
+  leerOrigenes,
   mensajeDeFallo,
+  origenAceptado,
   urlDeInvitacion,
   validarSolicitud,
 } from './reglas.ts'
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
-
-const responder = (estado: number, cuerpo: Record<string, unknown>) =>
-  new Response(JSON.stringify(cuerpo), {
-    status: estado,
-    headers: { ...CORS, 'Content-Type': 'application/json' },
-  })
+// Sitios desde los que se administra (docs/07-operacion.md). Sin la variable se aceptan todos.
+const ORIGENES = leerOrigenes(Deno.env.get('ORIGENES_PERMITIDOS'))
+if (ORIGENES.length === 0)
+  console.warn(
+    'admin-usuarios: ORIGENES_PERMITIDOS no está definida; CORS abierto a cualquier origen.',
+  )
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
+  const origen = req.headers.get('Origin')
+  const cors = cabecerasCors(origen, ORIGENES)
+  const responder = (estado: number, cuerpo: Record<string, unknown>) =>
+    new Response(JSON.stringify(cuerpo), {
+      status: estado,
+      headers: { ...cors, 'Content-Type': 'application/json' },
+    })
+
+  if (!origenAceptado(origen, ORIGENES))
+    return responder(403, { error: 'Este sitio no puede administrar usuarios.' })
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
   if (req.method !== 'POST') return responder(405, { error: 'Método no permitido.' })
 
   const admin = createClient(
@@ -52,7 +60,29 @@ Deno.serve(async (req) => {
   const propio = cambioSobreSiMismo(s, sesion.user.id)
   if (propio) return responder(400, { error: propio })
 
-  const redireccion = urlDeInvitacion(req.headers.get('Origin'))
+  const redireccion = urlDeInvitacion(origen)
+
+  // Los perfiles se cambian con la sesión de quien llama, no con la llave de servicio: así el RLS de perfiles
+  // vuelve a aplicar y el historial (auditoria_usuarios) registra a la persona que hizo el cambio.
+  const comoSolicitante = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    // Cualquiera de las dos sirve: la identidad la da el JWT de la cabecera Authorization.
+    (Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY'))!,
+    {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { autoRefreshToken: false, persistSession: false },
+    },
+  )
+  const actualizarPerfil = async (id: string, cambios: Record<string, unknown>) => {
+    const { data, error } = await comoSolicitante
+      .from('perfiles')
+      .update(cambios)
+      .eq('id', id)
+      .select('id')
+    if (error) return error
+    // Sin filas: el usuario no existe (o el RLS no lo dejó, que con un Administrador activo no pasa).
+    return data?.length ? null : { message: 'No se encontró el usuario.' }
+  }
 
   switch (s.accion) {
     case 'invitar': {
@@ -71,10 +101,12 @@ Deno.serve(async (req) => {
       if (error || !data.user) return responder(400, { error: mensajeDeFallo(error) })
 
       // El trigger de Auth creó el perfil inactivo y como Lector; se completa y se activa.
-      const { error: e2 } = await admin
-        .from('perfiles')
-        .update({ nombre: s.nombre, puesto: s.puesto, rol: s.rol, activo: true })
-        .eq('id', data.user.id)
+      const e2 = await actualizarPerfil(data.user.id, {
+        nombre: s.nombre,
+        puesto: s.puesto,
+        rol: s.rol,
+        activo: true,
+      })
       if (e2) return responder(500, { error: mensajeDeFallo(e2) })
       return responder(200, { ok: true, id: data.user.id })
     }
@@ -95,7 +127,7 @@ Deno.serve(async (req) => {
     }
 
     case 'cambiar_rol': {
-      const { error } = await admin.from('perfiles').update({ rol: s.rol }).eq('id', s.id)
+      const error = await actualizarPerfil(s.id, { rol: s.rol })
       if (error) return responder(409, { error: mensajeDeFallo(error) })
       return responder(200, { ok: true })
     }
@@ -105,7 +137,7 @@ Deno.serve(async (req) => {
       const activo = s.accion === 'reactivar'
       // Primero el perfil: el RLS deja de responderle en su siguiente petición, y la BD rechaza dejar el
       // sistema sin Administradores.
-      const { error } = await admin.from('perfiles').update({ activo }).eq('id', s.id)
+      const error = await actualizarPerfil(s.id, { activo })
       if (error) return responder(409, { error: mensajeDeFallo(error) })
       // Después Auth: bloquear impide renovar la sesión (se cierra al vencer el token de acceso).
       const r = await admin.auth.admin.updateUserById(s.id, {

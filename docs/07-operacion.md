@@ -17,7 +17,7 @@ despliegue.
 | --- | --- | --- |
 | Servidor | EC2 `t3.small` (2 vCPU, 2 GiB + 2 GiB de swap), Ubuntu 26.04, región `us-west-1`, cuenta AWS de Grupo Tersa | IP elástica. Usuario `ubuntu` con `sudo`. Zona horaria `America/Tijuana`. |
 | Dominio | `inventario.grupotersa.com.mx`, registro A hacia la IP elástica | Lo administra TI. Va impreso en los QR de las etiquetas: **no se cambia a la ligera**. |
-| Página | `~/caddy/dist`, servida por el contenedor `caddy` (`caddy:2-alpine`, `--network host`) | Caddy obtiene y renueva solo el certificado de Let's Encrypt (volumen `caddy_data`). |
+| Página | `~/caddy/dist`, servida por el contenedor `caddy` (`caddy:2.11.9-alpine`, `--network host`) | Caddy obtiene y renueva solo el certificado de Let's Encrypt (volumen `caddy_data`). |
 | Caddy | `~/caddy/Caddyfile` (copia de [`despliegue/Caddyfile`](../despliegue/Caddyfile)) | Publica la página y solo `/auth/v1`, `/rest/v1` y `/functions/v1`. |
 | Supabase | `~/supabase-project`, versión `self-hosted/v0.8.3`, con [`docker-compose.recorte.yml`](../despliegue/docker-compose.recorte.yml) | Encendidos: `db`, `auth`, `rest`, `functions`, `api-gw` y `templates-server`. Apagados: panel, Realtime, Storage, pooler. |
 | Secretos de Supabase | `~/supabase-project/.env` (permisos 600) | Ver [Inventario de secretos](#inventario-de-secretos). |
@@ -96,6 +96,21 @@ docker logs --tail 20 supabase-edge-functions
 
 Comprobación: en la app, la pantalla **Usuarios** carga la lista (la función responde «Tu sesión expiró» si se
 llama sin sesión, lo cual también es correcto).
+
+**Orígenes permitidos.** La función solo atiende al navegador desde los sitios de la variable
+`ORIGENES_PERMITIDOS` (separados por comas, sin ruta). En producción va en `~/supabase-project/.env` y la pasa
+[`docker-compose.recorte.yml`](../despliegue/docker-compose.recorte.yml) al servicio `functions`:
+
+```sh
+# En el servidor, una sola vez (o al cambiar de dominio)
+echo 'ORIGENES_PERMITIDOS=https://inventario.grupotersa.com.mx' >> ~/supabase-project/.env
+cd ~/supabase-project && docker compose up -d functions
+```
+
+Si falta la variable, la función acepta cualquier origen (y lo avisa en su log con
+`ORIGENES_PERMITIDOS no está definida`). Si **Usuarios** muestra «Este sitio no puede administrar usuarios», el
+dominio de la página no está en la lista. En el proyecto de desarrollo (Supabase hosted) se deja sin definir: los
+*deploy previews* de Netlify cambian de dominio en cada PR.
 
 ### 2.3 Página
 
@@ -235,8 +250,13 @@ Tras reiniciar, los 7 contenedores regresan solos (`restart unless-stopped`); co
 
 ### Caddy
 
+La versión está fija (`caddy:2.11.9-alpine`, la que corría en el servidor el 11 dic 2026) para que no cambie sola
+al recrear el contenedor. Para actualizar, elige la versión nueva en las
+[versiones de Caddy](https://github.com/caddyserver/caddy/releases), cámbiala en `despliegue/README.md`,
+`despliegue/docker-compose.recorte.yml` (servidor de plantillas) y aquí, y en el servidor:
+
 ```sh
-docker pull caddy:2-alpine && docker rm -f caddy
+docker pull caddy:<versión>-alpine && docker rm -f caddy
 # y vuelve a crearlo con el mismo docker run de despliegue/README.md (los certificados viven en el volumen caddy_data)
 ```
 
