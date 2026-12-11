@@ -9,6 +9,11 @@ resultados de cada fase se registran en la bitácora de despliegue (Claude Docs)
 | `preparar-servidor.sh` | Fase 1: actualizaciones, zona horaria, swap de 2 GiB y Docker. `sudo bash preparar-servidor.sh` |
 | `docker-compose.recorte.yml` | Fase 2: deja solo base de datos, Auth, PostgREST, funciones, gateway y plantillas de correo |
 | `Caddyfile` | Fase 4: HTTPS, la página y solo `/auth/v1`, `/rest/v1` y `/functions/v1` en un mismo nombre |
+| `respaldar.sh` | Fase 6: respaldo diario de la base con rotación |
+| `publicar.sh` | Compila la página para producción y la copia a `~/caddy/dist` (ver [docs/07-operacion.md](../docs/07-operacion.md)) |
+
+La operación del día a día (publicar, respaldos, actualizaciones, llaves y fallas) está en
+[docs/07-operacion.md](../docs/07-operacion.md).
 
 ## Caddy y la página
 
@@ -19,9 +24,9 @@ docker run -d --name caddy --restart unless-stopped --network host -e DOMINIO=<d
   -v caddy_data:/data -v caddy_config:/config caddy:2-alpine
 ```
 
-La página se compila en la computadora con un `.env.production.local` temporal (`VITE_SUPABASE_URL` y
-`VITE_URL_PUBLICA` = `https://<dominio>`, `VITE_SUPABASE_PUBLISHABLE_KEY` = la del `.env` del servidor), se copia
-`dist/` a `~/caddy/dist/` y se borra el `.env.production.local`. Al cambiar de dominio: `-e DOMINIO`, las URL del
+La página se compila y se copia a `~/caddy/dist/` con `publicar.sh` (`VITE_SUPABASE_URL` y `VITE_URL_PUBLICA` =
+`https://<dominio>`, `VITE_SUPABASE_PUBLISHABLE_KEY` = la del `.env` del servidor; todo por variables de entorno,
+sin archivos con claves). Al cambiar de dominio: `-e DOMINIO`, las URL del
 `.env` de Supabase (`sh run.sh recreate auth`) y una compilación nueva. Las etiquetas QR llevan el dominio, así que
 se imprimen solo con el definitivo.
 

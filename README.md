@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  React 19 · TypeScript · Tailwind CSS 4 · Supabase (PostgreSQL, Auth, RLS) · Netlify
+  React 19 · TypeScript · Tailwind CSS 4 · Supabase autoalojado (PostgreSQL, Auth, RLS) · AWS EC2 · Caddy
 </p>
 
 ---
@@ -25,6 +25,7 @@
 - [Cómo ejecutarlo en local](#cómo-ejecutarlo-en-local)
 - [Pruebas y calidad](#pruebas-y-calidad)
 - [Despliegue](#despliegue)
+- [Operación](#operación)
 - [Documentación](#documentación)
 - [Estado del proyecto](#estado-del-proyecto)
 - [Datos personales y seguridad](#datos-personales-y-seguridad)
@@ -66,27 +67,51 @@ puede escribir aunque llame directamente a la API.
 
 ## Arquitectura
 
+Producción corre en un servidor **EC2 de AWS de Grupo Tersa** con Supabase **autoalojado**
+(`self-hosted/v0.8.3`, recortado a lo que usa el sistema) y **Caddy** al frente. Página y API comparten un mismo
+dominio con HTTPS; hacia internet solo se publican la página y las rutas `/auth/v1`, `/rest/v1` y `/functions/v1`.
+
 ```mermaid
 flowchart LR
   subgraph Navegador
     SPA["App React + TypeScript<br/>(Vite)"]
     CAM["Cámara<br/>(lectura de QR)"]
   end
-  subgraph Netlify
-    CDN["Hosting estático + CDN"]
+  subgraph EC2["Servidor EC2 de Grupo Tersa (Docker)"]
+    CADDY["Caddy<br/>HTTPS (Let's Encrypt)<br/>página en ~/caddy/dist"]
+    subgraph SB["Supabase autoalojado (recortado)"]
+      GW["Gateway de API<br/>127.0.0.1:8000"]
+      AUTH["Auth (GoTrue)<br/>correo + contraseña, por invitación"]
+      REST["PostgREST<br/>(tablas, vistas, funciones)"]
+      EF["Edge Function<br/>admin-usuarios"]
+      DB[("PostgreSQL<br/>RLS + triggers + funciones")]
+      TPL["Plantillas de correo"]
+    end
+    BK["Respaldo diario<br/>pg_dump 02:30"]
   end
-  subgraph Supabase
-    AUTH["Auth<br/>(correo + contraseña, por invitación)"]
-    API["API REST<br/>(tablas, vistas, funciones)"]
-    DB[("PostgreSQL<br/>RLS + triggers + funciones")]
-    EF["Edge Function<br/>admin-usuarios"]
-  end
-  CDN --> SPA
-  SPA -- JWT --> API --> DB
-  SPA --> AUTH
-  SPA -- JWT admin --> EF --> AUTH
+  SMTP["Buzón SMTP<br/>de la empresa"]
   CAM --> SPA
+  SPA -- "HTTPS: página" --> CADDY
+  SPA -- "HTTPS: /auth/v1 · /rest/v1 · /functions/v1 (JWT)" --> CADDY
+  CADDY --> GW
+  GW --> AUTH & REST & EF
+  REST --> DB
+  AUTH --> DB
+  EF --> AUTH
+  AUTH --> TPL
+  AUTH -- "invitaciones y recuperación" --> SMTP
+  BK --> DB
 ```
+
+El gateway (puerto 8000) y la base (5432) escuchan solo dentro del servidor; el panel de Supabase, Realtime y
+Storage están apagados. El paso a paso de la operación está en [07 — Operación](docs/07-operacion.md).
+
+**Entornos**
+
+| Entorno | Página | Backend | Para qué |
+|---|---|---|---|
+| **Producción** | Caddy en el EC2 de Grupo Tersa (`https://inventario.grupotersa.com.mx`) | Supabase autoalojado en el mismo EC2 | Uso diario desde la carga del 3 dic 2026 |
+| **Desarrollo y pruebas** | Netlify (`tersa-it-dev`), con vista previa por PR | Supabase hosted, proyecto «Tersa» | Probar cambios antes de publicarlos; tiene una copia de los datos migrados |
 
 **Principio rector:** las reglas de negocio viven en PostgreSQL (restricciones, triggers, funciones y RLS). La
 interfaz las refleja para guiar al usuario, pero la base de datos es la que las garantiza; por ejemplo, un
@@ -98,14 +123,16 @@ equipo no puede entregarse dos veces aunque dos personas lo intenten al mismo ti
 | Rutas y datos | React Router, TanStack Query, `@supabase/supabase-js` |
 | Formularios | react-hook-form + zod |
 | QR | `qrcode` (generar) · `BarcodeDetector` / `@zxing/browser` (leer) |
-| Backend | Supabase: PostgreSQL, Auth, Edge Functions (Deno) |
+| Backend | Supabase autoalojado: PostgreSQL, Auth (GoTrue), PostgREST, Edge Functions (Deno) |
 | Pruebas | Vitest + Testing Library · Playwright + axe (e2e y accesibilidad) · pruebas SQL |
-| Hosting | Netlify |
+| Hosting | Producción: AWS EC2 + Docker + Caddy · Desarrollo: Netlify + Supabase hosted |
 
 ## Estructura del repositorio
 
 ```text
-├─ docs/                          Diseño, plan, migración, UI/UX y manual de usuario
+├─ docs/                          Diseño, plan, migración, UI/UX, manual de usuario y operación
+├─ despliegue/                    Servidor de producción: preparación, recorte de Supabase, Caddy,
+│                                 respaldos y publicación de la página (sin secretos)
 ├─ src/
 │  ├─ app/                        Router, layout principal y menú
 │  ├─ components/ui/              Componentes reutilizables (tabla, diálogos, campos, filtros…)
@@ -120,7 +147,7 @@ equipo no puede entregarse dos veces aunque dos personas lo intenten al mismo ti
 │  └─ templates/                  Plantilla del correo de invitación
 ├─ scripts/migracion/             Extracción y conciliación del Excel original (Python)
 ├─ e2e/                           Pruebas de punta a punta (Playwright)
-└─ public/                        Favicon y reglas de rutas de Netlify
+└─ public/                        Favicon y reglas de rutas de Netlify (desarrollo)
 ```
 
 ## Cómo ejecutarlo en local
@@ -196,11 +223,32 @@ configuran las URL permitidas de Auth y la plantilla del correo de invitación (
 
 ## Despliegue
 
-Netlify compila con `npm run build` y publica `dist/` (ver [netlify.toml](netlify.toml)). Cada PR genera una
-vista previa. Las rutas de la app se resuelven con `public/_redirects`, así que recargar cualquier página funciona.
+### Producción (EC2 de Grupo Tersa)
 
-Variables en Netlify: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y, opcionalmente, `VITE_URL_PUBLICA`
-(el dominio que se imprime en los QR).
+La página se compila con las variables de producción y se copia a `~/caddy/dist` del servidor con
+[`despliegue/publicar.sh`](despliegue/publicar.sh). Funciona desde cualquier computadora con Node.js 24, git y
+SSH; no guarda claves: el servidor, el dominio y la clave pública llegan por variables de entorno.
+
+```bash
+PUBLICAR_HOST=ubuntu@<servidor> PUBLICAR_DOMINIO=<dominio> PUBLICAR_CLAVE_PUBLICA=<clave pública> \
+  PUBLICAR_LLAVE_SSH=<llave .pem> bash despliegue/publicar.sh
+```
+
+Las migraciones de la base, la Edge Function, los respaldos, la actualización de Supabase y la rotación de llaves
+se hacen en el servidor según el runbook [07 — Operación](docs/07-operacion.md). La configuración del servidor
+(sin secretos) está en [`despliegue/`](despliegue/README.md).
+
+### Desarrollo (Netlify + Supabase «Tersa»)
+
+Netlify compila `main` con `npm run build` y publica `dist/` (ver [netlify.toml](netlify.toml)). Cada PR genera una
+vista previa. Las rutas de la app se resuelven con `public/_redirects`, así que recargar cualquier página funciona.
+Variables en Netlify: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y, opcionalmente, `VITE_URL_PUBLICA`.
+Lo que se fusiona a `main` **no** llega solo a producción: hay que publicarlo con `publicar.sh`.
+
+## Operación
+
+Cómo publicar una versión, respaldar y restaurar la base, actualizar Supabase, rotar llaves, dónde vive cada
+secreto y qué hacer si algo falla: [docs/07-operacion.md](docs/07-operacion.md).
 
 ## Documentación
 
@@ -211,19 +259,30 @@ Variables en Netlify: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y, op
 | [03 — Análisis y migración del Excel](docs/03-analisis-y-migracion-de-datos.md) | Calidad de los datos originales y cómo se migraron |
 | [04 — Diseño UI/UX](docs/04-diseno-ui-ux.md) | Pantallas, flujos, identidad visual y accesibilidad |
 | [05 — Manual de usuario](docs/05-manual-de-usuario.md) | Cómo usar el sistema día a día |
+| [07 — Operación](docs/07-operacion.md) | Runbook del servidor: publicar, respaldos, actualizaciones, llaves, secretos y fallas |
 | [PRODUCT.md](PRODUCT.md) | Resumen del producto: usuarios, propósito y principios |
 
 ## Estado del proyecto
 
-Las etapas 0 a 9 del [plan](docs/02-plan-de-desarrollo.md) están terminadas y el sistema funciona en el
-entorno de desarrollo con los datos migrados del Excel. Falta la **Etapa 10 — Salida a producción**, que se
-planea tras la aprobación de Grupo Tersa: cuentas propias de la empresa, proyecto Supabase de producción, SMTP
-y dominio, resolución de las incidencias de la migración y capacitación.
+Las etapas 0 a 10 del [plan](docs/02-plan-de-desarrollo.md) están terminadas. El sistema está **en producción y
+en uso** desde el 3 de diciembre de 2026 en el servidor EC2 de Grupo Tersa, con el inventario migrado del Excel
+(1,477 equipos, 480 colaboradores y 520 asignaciones) y conciliado. Producción no se vuelve a cargar desde el
+Excel: los cambios se capturan en el sistema.
+
+Pendientes para que la operación no dependa de una sola persona (detalle en
+[07 — Operación](docs/07-operacion.md#pendientes)):
+
+- Copiar los respaldos fuera del servidor (`RESPALDOS_S3` o instantáneas): hoy se quedan en el mismo EC2.
+- Transferir el repositorio de GitHub a una organización de la empresa.
+- Revisar la política de contraseñas de Auth (GoTrue) en producción.
+- Con TI: limitar el puerto 22, créditos de CPU ilimitados y alarmas del servidor.
 
 ## Datos personales y seguridad
 
 - Los Excel fuente y cualquier archivo derivado **no se versionan** (`.gitignore`): contienen datos personales.
-- No hay claves en el repositorio; solo `.env.example` con la URL del proyecto de desarrollo.
+- No hay claves en el repositorio; solo `.env.example` con la URL del proyecto de desarrollo. Las de producción
+  viven solo en el servidor (inventario de secretos en [07 — Operación](docs/07-operacion.md#inventario-de-secretos)).
+- Los respaldos de la base contienen datos personales y se guardan con permisos restringidos.
 - Los datos de colaboradores se limitan a lo necesario (LFPDPPP).
 
 ## Forma de trabajo
