@@ -35,7 +35,7 @@ services:
 
   # Plantillas de correo en español. Auth las lee por HTTP desde la red interna.
   templates-server:
-    image: caddy:2-alpine
+    image: caddy:2.11.9-alpine
     command: ['caddy', 'file-server', '-r', '/templates', '--listen', ':80']
     restart: unless-stopped
     volumes:
