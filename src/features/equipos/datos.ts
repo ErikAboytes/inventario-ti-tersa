@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Opcion } from '@/components/ui/Campos'
 import { rango, type EstadoTabla } from '@/lib/paramsTabla'
+import { VIGENCIA_OPCIONES, useOpcionesActivas } from '@/lib/opciones'
 import { supabase } from '@/lib/supabase'
 import { normalizar, patronBusqueda, vacioANulo } from '@/lib/texto'
 import type { Database } from '@/types/database'
@@ -231,7 +232,7 @@ export type OpcionContrato = Opcion & { empresaId: string }
 export function useOpcionesContratos() {
   return useQuery({
     queryKey: ['opciones', 'contratos'],
-    staleTime: 5 * 60_000,
+    staleTime: VIGENCIA_OPCIONES,
     queryFn: async (): Promise<OpcionContrato[]> => {
       const { data, error } = await supabase
         .from('contratos')
@@ -247,27 +248,13 @@ export function useOpcionesContratos() {
   })
 }
 
-export function useOpcionesSubcategorias() {
-  return useQuery({
-    queryKey: ['opciones', 'subcategorias'],
-    staleTime: 5 * 60_000,
-    queryFn: async (): Promise<Opcion[]> => {
-      const { data, error } = await supabase
-        .from('subcategorias')
-        .select('id, nombre')
-        .eq('activa', true)
-        .order('nombre')
-      if (error) throw error
-      return data.map((s) => ({ valor: s.id, texto: s.nombre }))
-    },
-  })
-}
+export const useOpcionesSubcategorias = () => useOpcionesActivas('subcategorias')
 
 /** Marcas activas del catálogo, para el campo «Marca» (doc 04 P-11). */
 export function useMarcas() {
   return useQuery({
     queryKey: ['opciones', 'marcas'],
-    staleTime: 5 * 60_000,
+    staleTime: VIGENCIA_OPCIONES,
     queryFn: async (): Promise<string[]> => {
       const { data, error } = await supabase
         .from('marcas')
@@ -304,7 +291,7 @@ export function useCrearMarca() {
 export function useMarcasYModelos() {
   return useQuery({
     queryKey: ['opciones', 'modelos'],
-    staleTime: 5 * 60_000,
+    staleTime: VIGENCIA_OPCIONES,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('equipos')

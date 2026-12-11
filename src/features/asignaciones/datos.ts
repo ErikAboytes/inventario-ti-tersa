@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { textoBusquedaColaborador } from '@/features/colaboradores/esquema'
 import { ESTADOS_ASIGNABLES } from '@/lib/estados'
 import { rango, type EstadoTabla } from '@/lib/paramsTabla'
+import { VIGENCIA_OPCIONES } from '@/lib/opciones'
 import { supabase } from '@/lib/supabase'
 import { normalizar, patronBusqueda } from '@/lib/texto'
 import type { Database } from '@/types/database'
@@ -211,7 +212,7 @@ export function useColaboradoresActivos(habilitado: boolean) {
   return useQuery({
     queryKey: ['entrega', 'colaboradores', 'todos'],
     enabled: habilitado,
-    staleTime: 5 * 60_000,
+    staleTime: VIGENCIA_OPCIONES,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('colaboradores')

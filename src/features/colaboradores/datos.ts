@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Opcion } from '@/components/ui/Campos'
 import { rango, type EstadoTabla } from '@/lib/paramsTabla'
+import { VIGENCIA_OPCIONES, useOpcionesActivas } from '@/lib/opciones'
 import { supabase } from '@/lib/supabase'
 import { patronBusqueda, vacioANulo } from '@/lib/texto'
 import type { Database } from '@/types/database'
@@ -90,7 +90,7 @@ export function useGuardarColaborador() {
 export function usePuestos() {
   return useQuery({
     queryKey: ['opciones', 'puestos'],
-    staleTime: 5 * 60_000,
+    staleTime: VIGENCIA_OPCIONES,
     queryFn: async (): Promise<string[]> => {
       const { data, error } = await supabase
         .from('colaboradores')
@@ -105,21 +105,5 @@ export function usePuestos() {
   })
 }
 
-function useOpciones(tabla: 'ubicaciones' | 'unidades_negocio') {
-  return useQuery({
-    queryKey: ['opciones', tabla],
-    staleTime: 5 * 60_000,
-    queryFn: async (): Promise<Opcion[]> => {
-      const { data, error } = await supabase
-        .from(tabla)
-        .select('id, nombre')
-        .eq('activa', true)
-        .order('nombre')
-      if (error) throw error
-      return data.map((f) => ({ valor: f.id, texto: f.nombre }))
-    },
-  })
-}
-
-export const useOpcionesUbicaciones = () => useOpciones('ubicaciones')
-export const useOpcionesUnidades = () => useOpciones('unidades_negocio')
+export const useOpcionesUbicaciones = () => useOpcionesActivas('ubicaciones')
+export const useOpcionesUnidades = () => useOpcionesActivas('unidades_negocio')
