@@ -40,9 +40,14 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: clave-de-relleno-ci
 
   sql:
-    name: Pruebas SQL (Supabase local)
+    name: Pruebas SQL (Postgres ${{ matrix.postgres }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Diagnóstico temporal: la imagen por defecto de la CLI contra la de producción.
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: [por-defecto, 17.6.1.136]
     steps:
       - uses: actions/checkout@v4
 
@@ -50,10 +55,18 @@ jobs:
         with:
           version: 2.101.0
 
+      # La CLI toma la versión de la imagen de Postgres de este archivo (lo escribe `supabase link`).
+      - name: Fijar la imagen de Postgres
+        if: matrix.postgres != 'por-defecto'
+        run: mkdir -p supabase/.temp && echo "${{ matrix.postgres }}" > supabase/.temp/postgres-version
+
       # Levanta Postgres y Auth con las migraciones de supabase/migrations.
       # Se excluyen los servicios que las pruebas no usan para arrancar más rápido.
       - name: Iniciar Supabase local
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,postgres-meta
+
+      - name: Imagen de Postgres usada
+        run: docker ps --filter name=supabase_db_ --format '{{.Image}}'
 
       # Cada archivo corre en una transacción con ROLLBACK y lanza «FALLA: …» si algo no se cumple.
       # Las credenciales son las fijas de la base local de Supabase, no un secreto.
