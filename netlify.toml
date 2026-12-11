@@ -20,8 +20,9 @@
     X-Robots-Tag = "noindex, nofollow"
     Permissions-Policy = "camera=(self), microphone=(), geolocation=()"
     Strict-Transport-Security = "max-age=31536000"
-    # Igual que despliegue/Caddyfile salvo connect-src: aquí la API es Supabase en la nube (entorno de desarrollo).
-    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.supabase.co; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+    # Igual que despliegue/Caddyfile salvo connect-src (aquí la API es Supabase en la nube, entorno de desarrollo)
+    # y frame-src (la barra de comentarios que Netlify inyecta en los deploy previews).
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.supabase.co; frame-src https://app.netlify.com; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
 [[headers]]
   for = "/assets/*"
