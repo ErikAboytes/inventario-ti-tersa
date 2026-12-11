@@ -1,0 +1,89 @@
+# Integración continua: verifica cada pull request a main y cada push a main.
+# No usa secretos: todo corre con la configuración pública del repositorio.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Un push nuevo a la misma rama cancela la corrida anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Formato, lint, tipos y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # la misma que netlify.toml
+          cache: npm
+
+      - run: npm ci
+
+      # prettier --check, oxlint, tsc -b y vitest run (ver package.json).
+      # src/lib/supabase.ts exige estas variables al importarse; las pruebas simulan
+      # Supabase, así que bastan valores de relleno (no son credenciales).
+      - run: npm run check
+        env:
+          VITE_SUPABASE_URL: http://127.0.0.1:54321
+          VITE_SUPABASE_PUBLISHABLE_KEY: clave-de-relleno-ci
+
+  sql:
+    name: Pruebas SQL (Supabase local)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # La misma imagen que producción (docker inspect supabase-db en el EC2). Al actualizar Supabase en el
+      # servidor, cambiar también aquí. La 17.6.1.106 que trae la CLI 2.101.0 se cae con segmentation fault
+      # en etapa1_permisos_y_reglas.sql.
+      POSTGRES_PRODUCCION: 17.6.1.136
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.101.0
+
+      # La CLI toma la versión de la imagen de Postgres de este archivo (lo escribe `supabase link`).
+      - name: Usar la imagen de Postgres de producción
+        run: mkdir -p supabase/.temp && echo "$POSTGRES_PRODUCCION" > supabase/.temp/postgres-version
+
+      # Levanta Postgres y Auth con las migraciones de supabase/migrations.
+      # Se excluyen los servicios que las pruebas no usan para arrancar más rápido.
+      - name: Iniciar Supabase local
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,postgres-meta
+
+      - name: Comprobar la imagen de Postgres
+        run: docker ps --filter name=supabase_db_ --format '{{.Image}}' | grep -F ":$POSTGRES_PRODUCCION"
+
+      # Cada archivo corre en una transacción con ROLLBACK y lanza «FALLA: …» si algo no se cumple.
+      # Las credenciales son las fijas de la base local de Supabase, no un secreto.
+      - name: Correr supabase/tests/*.sql
+        env:
+          DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          for archivo in supabase/tests/*.sql; do
+            echo "::group::$archivo"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$archivo"
+            echo "::endgroup::"
+          done
+
+      # Si algo falla, el log de Postgres dice por qué (p. ej. si el servidor se cayó).
+      - name: Log de la base de datos
+        if: failure()
+        run: docker logs --tail 200 "$(docker ps -aq --filter name=supabase_db_)"
+
+      - name: Detener Supabase
+        if: always()
+        run: supabase stop --no-backup
