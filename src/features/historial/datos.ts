@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { EstadoTabla } from '@/lib/paramsTabla'
+import { VIGENCIA_OPCIONES } from '@/lib/opciones'
 import { supabase } from '@/lib/supabase'
 import type { Database } from '@/types/database'
 
@@ -74,7 +75,7 @@ export async function traerTodoElHistorial(
 export function useUsuariosHistorial() {
   return useQuery({
     queryKey: ['historial', 'usuarios'],
-    staleTime: 5 * 60_000,
+    staleTime: VIGENCIA_OPCIONES,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('usuarios_historial')
       if (error) throw error

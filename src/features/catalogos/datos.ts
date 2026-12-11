@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import type { Opcion } from '@/components/ui/Campos'
 import { rango, type EstadoTabla } from '@/lib/paramsTabla'
+import { VIGENCIA_OPCIONES } from '@/lib/opciones'
 import { supabase } from '@/lib/supabase'
 import { patronBusqueda, vacioANulo } from '@/lib/texto'
 import { hoyTijuana } from '@/features/asignaciones/textos'
@@ -50,7 +51,7 @@ export function useListaCatalogo(config: ConfigCatalogo, estado: EstadoTabla) {
 export function useOpcionesEmpresas() {
   return useQuery({
     queryKey: ['opciones', 'empresas'],
-    staleTime: 5 * 60_000,
+    staleTime: VIGENCIA_OPCIONES,
     queryFn: async (): Promise<Opcion[]> => {
       const { data, error } = await supabase
         .from('empresas')
