@@ -18,8 +18,9 @@ export default defineConfig({
     },
   },
   test: {
-    // Las pruebas e2e (e2e/*.spec.ts) son de Playwright: npm run e2e.
-    exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**'],
+    // Las pruebas e2e (e2e/*.spec.ts) son de Playwright: npm run e2e. En .claude/ quedan copias del proyecto
+    // de otras sesiones de Claude Code (git worktrees), que no son parte de este checkout.
+    exclude: ['**/node_modules/**', '**/dist/**', 'e2e/**', '.claude/**'],
     // Las pruebas de pantalla (jsdom + user-event) rebasan 5 s cuando el equipo está ocupado.
     testTimeout: 15_000,
   },

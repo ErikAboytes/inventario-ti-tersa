@@ -97,6 +97,21 @@ docker logs --tail 20 supabase-edge-functions
 Comprobación: en la app, la pantalla **Usuarios** carga la lista (la función responde «Tu sesión expiró» si se
 llama sin sesión, lo cual también es correcto).
 
+**Orígenes permitidos.** La función solo atiende al navegador desde los sitios de la variable
+`ORIGENES_PERMITIDOS` (separados por comas, sin ruta). En producción va en `~/supabase-project/.env` y la pasa
+[`docker-compose.recorte.yml`](../despliegue/docker-compose.recorte.yml) al servicio `functions`:
+
+```sh
+# En el servidor, una sola vez (o al cambiar de dominio)
+echo 'ORIGENES_PERMITIDOS=https://inventario.grupotersa.com.mx' >> ~/supabase-project/.env
+cd ~/supabase-project && docker compose up -d functions
+```
+
+Si falta la variable, la función acepta cualquier origen (y lo avisa en su log con
+`ORIGENES_PERMITIDOS no está definida`). Si **Usuarios** muestra «Este sitio no puede administrar usuarios», el
+dominio de la página no está en la lista. En el proyecto de desarrollo (Supabase hosted) se deja sin definir: los
+*deploy previews* de Netlify cambian de dominio en cada PR.
+
 ### 2.3 Página
 
 Con [`despliegue/publicar.sh`](../despliegue/publicar.sh), desde cualquier computadora con Node.js 24, npm, git,

@@ -41,6 +41,11 @@ services:
     volumes:
       - ./volumes/templates:/templates:ro
 
+  # Sitios desde los que se administran usuarios (Edge Function admin-usuarios). El valor va en el .env.
+  functions:
+    environment:
+      ORIGENES_PERMITIDOS: ${ORIGENES_PERMITIDOS:-}
+
   auth:
     environment:
       GOTRUE_MAILER_TEMPLATES_INVITE: 'http://templates-server/invite.html'
