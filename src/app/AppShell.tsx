@@ -57,7 +57,8 @@ function BarraSuperior({ menu }: { menu: ElementoMenu[] }) {
           to="/"
           viewTransition
           aria-label="Grupo Tersa · ir al panel"
-          className="shrink-0 rounded-control"
+          // En escritorio, el logo se alinea con la columna de iconos del menú lateral (12 + 3 + 12 px).
+          className="shrink-0 rounded-control lg:ml-[11px]"
         >
           <Logo variante="sin-lema" className="h-8 w-auto" />
         </NavLink>
