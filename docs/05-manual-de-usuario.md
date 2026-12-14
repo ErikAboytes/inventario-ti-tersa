@@ -60,10 +60,12 @@ el filtro que viene del panel usa **Quitar este filtro**. El botón **Actualizar
 
 ## 4. Inventario
 
-- **Filtros:** categoría, estado (puedes elegir varios) y empresa están a la vista; contrato, ubicación,
-  subcategoría, condición, estado histórico y **Agrupar por empresa** (ordena la tabla por razón social)
-  están en **Más filtros**. En el teléfono todos están en el botón **Filtros**, que abre un panel; **Ver N
-  resultados** lo cierra.
+- **Filtros:** categoría y estado (puedes elegir varios en ambos) y empresa están a la vista; marca, RAM mínima,
+  ubicación, ciudad, contrato, subcategoría, condición, estado histórico y **Agrupar por empresa** (ordena la
+  tabla por razón social) están en **Más filtros**. En el teléfono todos están en el botón
+  **Filtros**, que abre un panel; **Ver N resultados** lo cierra.
+- **RAM mínima** muestra los equipos con esa memoria o más; los que no tienen la RAM registrada no aparecen.
+  **Ciudad** es la de la ubicación del equipo; los equipos sin ubicación no aparecen.
 - **Filtros activos:** aparecen como etiquetas azules debajo de la búsqueda; la **×** quita ese filtro y
   **Limpiar todo** los quita todos (la vista agrupada se conserva).
 - **Exportar CSV:** descarga todos los equipos del resultado filtrado (no solo la página) para abrirlos en

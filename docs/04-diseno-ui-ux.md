@@ -200,9 +200,10 @@ si el correo existe. Si se llegó desde un QR, debajo del título se avisa: «In
 - **Búsqueda:** en escritorio, la de la **barra superior** filtra la tabla (en esta pantalla muestra el texto
   buscado, que es el `q` de la URL); no hay un segundo buscador en la página. En móvil, donde la barra superior
   no tiene buscador, el campo de búsqueda aparece junto a los filtros.
-- **Filtros** (sincronizados con la URL): búsqueda de texto (solo móvil), Categoría, Estado (multiselección), Empresa,
-  Contrato, Ubicación, Subcategoría, **Condición** (Sin revisar · Buen estado · Con detalles · Dañado; sirve
-  para revisar los equipos migrados sin ese dato); _Limpiar filtros_; interruptor **Agrupar por empresa**.
+- **Filtros** (sincronizados con la URL): búsqueda de texto (solo móvil), Categoría y Estado
+  (multiselección), Empresa, Marca, **RAM mínima** (4, 8, 16, 32 o 64 GB o más; deja fuera los equipos sin ese
+  dato), Ubicación, **Ciudad** (la de la ubicación), Contrato, Subcategoría, **Condición** (Sin revisar ·
+  Buen estado · Con detalles · Dañado; sirve para revisar los equipos migrados sin ese dato); _Limpiar filtros_; interruptor **Agrupar por empresa**.
 - **Tabla:** casilla · Serie · Categoría · Marca/Modelo · Empresa · Operación · Ubicación · Estado (badge +
   etiqueta) · Asignado a. Orden al hacer clic en el encabezado (incluida Empresa). Clic en la fila → ficha.
 - **Pie:** _Mostrar 25/50/100_ · «1–25 de 1,463» · paginación. El contenido deja espacio inferior para que
@@ -214,7 +215,7 @@ si el correo existe. Si se llegó desde un QR, debajo del título se avisa: «In
 ```text
 Inventario                                          [Exportar CSV] [+ Nuevo equipo]
 1,463 equipos
-[Categoría v] [Estado v] [Empresa v] [Contrato v] [Ubicación v] [Limpiar]
+[Categoría v] [Estado v] [Empresa v] [Más filtros]
                                                          [ ] Agrupar por empresa
 +---+------------+---------+-------------------+-------+------------+-------------+
 |[ ]| Serie      |Categoría| Marca / Modelo    |Empresa| Estado     | Asignado a  |
@@ -684,9 +685,11 @@ ETIQUETA (≈ 6.5 × 3.2 cm)
 ## 12. Rutas y estado en la URL
 
 - Todas las rutas son recargables y enlazables (Netlify `_redirects`: `/*  /index.html  200`).
-- **Filtros en la URL** con nombres en español: `q`, `categoria`, `estado` (varios separados por coma),
-  `empresa`, `contrato`, `ubicacion`, `subcategoria`, `orden` (`empresa:asc`), `agrupar=empresa`, `pagina`,
-  `por_pagina`. Ejemplo: `/equipos?estado=stock,pendiente&empresa=TRO&orden=serie:asc&pagina=2`.
+- **Filtros en la URL** con nombres en español: `q`, `categoria` y `estado` (varios separados por
+  coma), `empresa`, `marca` (nombre del catálogo), `ram_min` (entero de 1 a 4096 en GB, mayor o igual; un valor
+  inválido se ignora), `ubicacion`, `ciudad` (nombre exacto), `contrato`, `subcategoria`, `condicion`,
+  `historico`, `orden` (`serie:asc`), `agrupar=empresa`, `pagina`, `por_pagina`. Ejemplo:
+  `/equipos?categoria=laptop,desktop&estado=stock&marca=HP&ram_min=16&ciudad=Tijuana`.
 - **Sin sesión:** cualquier ruta protegida lleva a `/login?siguiente=<ruta>` y, tras entrar, regresa ahí.
   Así, escanear un QR sin sesión termina en la ficha correcta después del login.
 - Rutas de solo Administrador muestran P-91 a un Lector (y la API rechaza igualmente la operación).

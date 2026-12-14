@@ -5,19 +5,25 @@ import { VIGENCIA_OPCIONES, useOpcionesActivas } from '@/lib/opciones'
 import { supabase } from '@/lib/supabase'
 import { normalizar, patronBusqueda, vacioANulo } from '@/lib/texto'
 import type { Database } from '@/types/database'
+import { leerRamMinima } from './esquema'
 
 export type FilaEquipo = Database['public']['Views']['v_equipos']['Row']
 export type DatosEquipo = Database['public']['Tables']['equipos']['Insert']
 export type Movimiento = Database['public']['Functions']['historial_equipo']['Returns'][number]
 export type EstadoEquipoBD = Database['public']['Enums']['estado_equipo']
+type CategoriaBD = Database['public']['Enums']['categoria_equipo']
 
-// Filtro de la URL (doc 04 §12) → columna de v_equipos. «estado» admite varios separados por coma.
+// Filtro de la URL (doc 04 §12) → columna de v_equipos. «categoria» y «estado» admiten varios valores
+// separados por coma; «ram_min» es un mínimo en GB.
 export const FILTROS_EQUIPO = {
   categoria: 'categoria',
   estado: 'estado',
+  marca: 'marca',
+  ram_min: 'ram_gb',
   empresa: 'empresa_id',
   contrato: 'contrato_id',
   ubicacion: 'ubicacion_id',
+  ciudad: 'ubicacion_ciudad',
   subcategoria: 'subcategoria_id',
   condicion: 'condicion',
   historico: 'estado_historico',
@@ -55,7 +61,11 @@ function consultaFiltrada(estado: EstadoTabla, agrupar: boolean) {
     const valor = estado.filtros[param]
     if (!valor) continue
     if (param === 'estado') c = c.in('estado', valor.split(',') as EstadoEquipoBD[])
-    else if (param === 'condicion' && valor === SIN_REVISAR) c = c.is('condicion', null)
+    else if (param === 'categoria') c = c.in('categoria', valor.split(',') as CategoriaBD[])
+    else if (param === 'ram_min') {
+      const minimo = leerRamMinima(valor)
+      if (minimo !== null) c = c.gte('ram_gb', minimo)
+    } else if (param === 'condicion' && valor === SIN_REVISAR) c = c.is('condicion', null)
     else if (param === 'empresa' && valor === SIN_EMPRESA) c = c.is('empresa_id', null)
     else if (param === 'historico') c = c.eq('estado_historico', valor === 'si')
     else c = c.eq(columna, valor)
@@ -250,7 +260,27 @@ export function useOpcionesContratos() {
 
 export const useOpcionesSubcategorias = () => useOpcionesActivas('subcategorias')
 
-/** Marcas activas del catálogo, para el campo «Marca» (doc 04 P-11). */
+/** Ciudades de las ubicaciones activas, sin repetir, para el filtro «Ciudad» (doc 04 P-10). */
+export function useOpcionesCiudades() {
+  return useQuery({
+    queryKey: ['opciones', 'ciudades'],
+    staleTime: VIGENCIA_OPCIONES,
+    queryFn: async (): Promise<Opcion[]> => {
+      const { data, error } = await supabase
+        .from('ubicaciones')
+        .select('ciudad')
+        .eq('activa', true)
+        .not('ciudad', 'is', null)
+      if (error) throw error
+      const ciudades = new Set(data.map((u) => u.ciudad).filter((c): c is string => Boolean(c)))
+      return [...ciudades]
+        .sort((a, b) => a.localeCompare(b, 'es'))
+        .map((c) => ({ valor: c, texto: c }))
+    },
+  })
+}
+
+/** Marcas activas del catálogo, para el campo «Marca» (doc 04 P-11) y el filtro de P-10. */
 export function useMarcas() {
   return useQuery({
     queryKey: ['opciones', 'marcas'],
