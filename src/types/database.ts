@@ -981,7 +981,9 @@ export type Database = {
           subcategoria: string | null
           subcategoria_id: string | null
           ubicacion: string | null
+          ubicacion_ciudad: string | null
           ubicacion_detalle: string | null
+          ubicacion_estado: string | null
           ubicacion_id: string | null
         }
         Relationships: [

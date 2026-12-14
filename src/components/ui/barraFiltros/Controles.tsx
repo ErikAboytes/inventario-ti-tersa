@@ -151,7 +151,9 @@ function FiltroMultiple({
   if (variante === 'apilada') return casillas('flex flex-col sm:col-span-2')
 
   return (
+    // Mismo «name»: abrir uno cierra el otro, para que dos listas vecinas no se encimen.
     <details
+      name="filtro-multiple"
       className="group relative shrink-0"
       onKeyDown={(e) => {
         if (e.key === 'Escape') {

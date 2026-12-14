@@ -40,6 +40,7 @@ vi.mock('./datos', () => ({
   useOpcionesContratos: () => ({
     data: [{ valor: 'c1', texto: 'PEUGEOT006 · REVOR', empresaId: 'e1' }],
   }),
+  useOpcionesCiudades: () => ({ data: [{ valor: 'Tijuana', texto: 'Tijuana' }] }),
   useOpcionesSubcategorias: () => ({ data: [{ valor: 's1', texto: 'iPad/Tablet' }] }),
   idPorSerie: m.idPorSerie,
   SIN_EMPRESA: 'sin_empresa',
@@ -382,5 +383,44 @@ describe('P-10 · Inventario', () => {
     expect(router.state.location.search).toContain('agrupar=empresa')
     expect(screen.getByRole('columnheader', { name: 'Revor S.A.' })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Tro S.A.' })).toBeInTheDocument()
+  })
+
+  it('un enlace con una sola categoría se ve igual que antes y admite agregar otra', async () => {
+    const u = userEvent.setup()
+    const router = montar('/equipos?categoria=monitor&pagina=2')
+    expect(
+      screen.getByRole('button', { name: 'Quitar filtro Categoría: Monitor' }),
+    ).toBeInTheDocument()
+    await u.click(screen.getByLabelText('Categoría: Monitor'))
+    await u.click(screen.getByRole('checkbox', { name: 'Laptop' }))
+    expect(router.state.location.search).toBe('?categoria=laptop%2Cmonitor')
+  })
+
+  it('filtra por marca, ciudad y RAM mínima desde «Más filtros»', async () => {
+    const u = userEvent.setup()
+    const router = montar('/equipos')
+    await u.click(screen.getByRole('button', { name: 'Más filtros' }))
+    await u.selectOptions(screen.getByLabelText('Marca'), 'HP')
+    await u.selectOptions(screen.getByLabelText('Ciudad'), 'Tijuana')
+    await u.selectOptions(screen.getByLabelText('RAM mínima'), '16 GB o más')
+    expect(Object.fromEntries(new URLSearchParams(router.state.location.search))).toEqual({
+      marca: 'HP',
+      ciudad: 'Tijuana',
+      ram_min: '16',
+    })
+    expect(screen.getByRole('button', { name: 'Más filtros (3)' })).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Quitar filtro RAM mínima: 16 GB o más' }))
+    expect(router.state.location.search).toBe('?marca=HP&ciudad=Tijuana')
+  })
+
+  it('una RAM poco común se muestra; una inválida no aparece como filtro activo', () => {
+    montar('/equipos?ram_min=12')
+    expect(
+      screen.getByRole('button', { name: 'Quitar filtro RAM mínima: 12 GB o más' }),
+    ).toBeInTheDocument()
+    cleanup()
+    montar('/equipos?ram_min=mucha')
+    expect(screen.queryByRole('button', { name: /Quitar filtro/ })).not.toBeInTheDocument()
+    expect(screen.getByText('2 equipos')).toBeInTheDocument()
   })
 })

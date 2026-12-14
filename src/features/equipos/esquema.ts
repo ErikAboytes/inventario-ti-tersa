@@ -50,6 +50,18 @@ export const MENSAJES_EQUIPO = {
 const ramValida = (v: string) =>
   v === '' || (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 4096)
 
+/** Filtro `?ram_min=` de P-10: GB como entero, o null si falta o no es válido (entonces no se filtra). */
+export const leerRamMinima = (v: string | undefined) => (v && ramValida(v) ? Number(v) : null)
+
+const opcionRam = (gb: number): Opcion => ({ valor: String(gb), texto: `${gb} GB o más` })
+const RAM_USUALES = [4, 8, 16, 32, 64]
+
+/** Opciones de «RAM mínima»; agrega la de la URL si no es una de las usuales (p. ej. `ram_min=12`). */
+export const opcionesRamMinima = (actual: number | null): Opcion[] =>
+  [...new Set(actual === null ? RAM_USUALES : [...RAM_USUALES, actual])]
+    .sort((a, b) => a - b)
+    .map(opcionRam)
+
 /** Formulario P-11 / P-13. En edición el estado no se cambia aquí, sino con D-01. */
 export const esquemaEquipo = z
   .object({

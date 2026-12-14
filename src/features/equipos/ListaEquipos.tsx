@@ -22,12 +22,20 @@ import {
   type FiltroAtencion,
   traerTodosLosEquipos,
   useListaEquipos,
+  useMarcas,
+  useOpcionesCiudades,
   useOpcionesContratos,
   useOpcionesSubcategorias,
   type FilaEquipo,
 } from './datos'
 import { EstadoCelda } from './EstadoHistorico'
-import { ETIQUETA_CATEGORIA, OPCIONES_CATEGORIA, OPCIONES_ESTADO } from './esquema'
+import {
+  ETIQUETA_CATEGORIA,
+  leerRamMinima,
+  OPCIONES_CATEGORIA,
+  OPCIONES_ESTADO,
+  opcionesRamMinima,
+} from './esquema'
 
 const ORDEN: Orden = { campo: 'serie', asc: true }
 const formato = new Intl.NumberFormat('es-MX')
@@ -115,6 +123,8 @@ export function ListaEquipos() {
   const contratos = useOpcionesContratos()
   const ubicaciones = useOpcionesUbicaciones()
   const subcategorias = useOpcionesSubcategorias()
+  const marcas = useMarcas()
+  const ciudades = useOpcionesCiudades()
   const [progreso, setProgreso] = useState<string | null>(null)
   // Equipos marcados para imprimir etiquetas (P-70); se conservan al paginar o filtrar.
   const [seleccion, setSeleccion] = useState<Set<string>>(() => new Set())
@@ -122,7 +132,12 @@ export function ListaEquipos() {
     estado.filtros.atencion && estado.filtros.atencion in FILTROS_ATENCION
       ? (estado.filtros.atencion as FiltroAtencion)
       : null
-  const hayFiltros = estado.q !== '' || Object.keys(estado.filtros).some((k) => k !== 'agrupar')
+  // Una RAM inválida en la URL no filtra: tampoco se muestra como filtro activo.
+  const ramMinima = leerRamMinima(estado.filtros.ram_min)
+  const valores = { ...estado.filtros }
+  if (ramMinima === null) delete valores.ram_min
+  else valores.ram_min = String(ramMinima)
+  const hayFiltros = estado.q !== '' || Object.keys(valores).some((k) => k !== 'agrupar')
 
   // «Limpiar» conserva la vista agrupada: es una preferencia de visualización, no un filtro.
   const limpiarFiltros = () =>
@@ -136,7 +151,13 @@ export function ListaEquipos() {
     })
 
   const filtros: DefFiltro[] = [
-    { param: 'categoria', etiqueta: 'Categoría', opciones: OPCIONES_CATEGORIA, principal: true },
+    {
+      param: 'categoria',
+      etiqueta: 'Categoría',
+      tipo: 'multiple',
+      opciones: OPCIONES_CATEGORIA,
+      principal: true,
+    },
     {
       param: 'estado',
       etiqueta: 'Estado',
@@ -150,8 +171,15 @@ export function ListaEquipos() {
       opciones: [...(empresas.data ?? []), { valor: SIN_EMPRESA, texto: 'Sin empresa' }],
       principal: true,
     },
-    { param: 'contrato', etiqueta: 'Contrato', opciones: contratos.data ?? [] },
+    {
+      param: 'marca',
+      etiqueta: 'Marca',
+      opciones: (marcas.data ?? []).map((m) => ({ valor: m, texto: m })),
+    },
+    { param: 'ram_min', etiqueta: 'RAM mínima', opciones: opcionesRamMinima(ramMinima) },
     { param: 'ubicacion', etiqueta: 'Ubicación', opciones: ubicaciones.data ?? [] },
+    { param: 'ciudad', etiqueta: 'Ciudad', opciones: ciudades.data ?? [] },
+    { param: 'contrato', etiqueta: 'Contrato', opciones: contratos.data ?? [] },
     { param: 'subcategoria', etiqueta: 'Subcategoría', opciones: subcategorias.data ?? [] },
     { param: 'condicion', etiqueta: 'Condición', opciones: OPCIONES_CONDICION },
     { param: 'historico', etiqueta: 'Estado histórico', opciones: OPCIONES_HISTORICO },
@@ -243,7 +271,7 @@ export function ListaEquipos() {
         placeholder="Buscar por serie, modelo, número de producto o colaborador"
         busquedaSoloMovil
         filtros={filtros}
-        valores={estado.filtros}
+        valores={valores}
         alCambiar={(param, valor) => estado.cambiar({ filtros: { [param]: valor } })}
         alLimpiar={limpiarFiltros}
         total={total}
