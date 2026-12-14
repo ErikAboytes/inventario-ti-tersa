@@ -8,7 +8,7 @@ Todavía no hay Edge Function ni pantalla, y no está en producción.
 
 | Etapa | Qué entrega | Estado |
 | --- | --- | --- |
-| 1 | Intérprete de preguntas y medición de la IA | Código listo; falta medir con la llave de Gemini |
+| 1 | Intérprete de preguntas y medición de la IA | Listo |
 | 2 | Filtros de marca, ciudad y RAM en Inventario | Listo |
 | 3 | Consultas en la base, registro de uso y límites | Código listo; la migración se aplica por entorno |
 | 4 | Edge Function `chat-inventario` | Pendiente |
@@ -143,7 +143,10 @@ Cada pregunta gasta una solicitud: 36 con `--base` y 108 la evaluación completa
 [AI Studio](https://aistudio.google.com/rate-limit). Con `--por-minuto` se ajusta el ritmo (10 si no se indica) y con
 `--modelo` se compara otro modelo.
 
-**Meta para continuar a la siguiente etapa:** las 36 aprobadas y al menos 95 % de las variantes.
+**Meta:** las 36 aprobadas y al menos 95 % de las variantes.
+
+**Última medición** (14 dic 2026, `gemini-3.5-flash-lite`): 36 de 36 aprobadas y 71 de 72 variantes (98.6 %), con 1.4 s
+de mediana y 9.3 s de máximo. El plan gratuito del proyecto permite 15 solicitudes por minuto y 500 por día.
 
 Las pruebas de `npm run check` no llaman a la IA ni necesitan llave.
 
