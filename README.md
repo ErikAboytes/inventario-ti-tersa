@@ -143,9 +143,11 @@ equipo no puede entregarse dos veces aunque dos personas lo intenten al mismo ti
 ├─ supabase/
 │  ├─ migrations/                 Esquema versionado (tablas, RLS, funciones)
 │  ├─ functions/admin-usuarios/   Edge Function para invitar y administrar usuarios
+│  ├─ functions/chat-inventario/  Intérprete de preguntas del chatbot (en desarrollo)
 │  ├─ tests/                      Pruebas SQL de las reglas de negocio
 │  └─ templates/                  Plantilla del correo de invitación
 ├─ scripts/migracion/             Extracción y conciliación del Excel original (Python)
+├─ scripts/chatbot/               Preguntas de prueba y evaluación del chatbot
 ├─ e2e/                           Pruebas de punta a punta (Playwright)
 └─ public/                        Favicon y reglas de rutas de Netlify (desarrollo)
 ```
@@ -260,6 +262,7 @@ secreto y qué hacer si algo falla: [docs/07-operacion.md](docs/07-operacion.md)
 | [04 — Diseño UI/UX](docs/04-diseno-ui-ux.md) | Pantallas, flujos, identidad visual y accesibilidad |
 | [05 — Manual de usuario](docs/05-manual-de-usuario.md) | Cómo usar el sistema día a día |
 | [07 — Operación](docs/07-operacion.md) | Runbook del servidor: publicar, respaldos, actualizaciones, llaves, secretos y fallas |
+| [08 — Chatbot](docs/08-chatbot.md) | En desarrollo: qué responde, privacidad, cómo medirlo y cómo agregar preguntas |
 | [PRODUCT.md](PRODUCT.md) | Resumen del producto: usuarios, propósito y principios |
 
 ## Estado del proyecto

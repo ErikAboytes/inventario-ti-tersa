@@ -12,6 +12,7 @@
     "e2e": "playwright test",
     "format": "prettier --write src",
     "check": "prettier --check src && oxlint && tsc -b && vitest run",
+    "chatbot:evaluar": "node scripts/chatbot/evaluar.ts",
     "tipos": "supabase gen types typescript --linked --schema public > src/types/database.ts"
   },
   "dependencies": {
