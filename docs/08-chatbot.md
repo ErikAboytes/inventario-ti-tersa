@@ -3,14 +3,14 @@
 Un chat que responde preguntas sobre el inventario en español («¿cuántas laptops HP hay en Tijuana?»). Solo
 consulta: no modifica nada.
 
-**Estado:** en desarrollo. Está listo el intérprete de preguntas (etapa 1). Todavía no hay consultas a la base,
-Edge Function ni pantalla, y no está en producción.
+**Estado:** en desarrollo. Están el intérprete de preguntas, los filtros de Inventario y las consultas en la base.
+Todavía no hay Edge Function ni pantalla, y no está en producción.
 
 | Etapa | Qué entrega | Estado |
 | --- | --- | --- |
 | 1 | Intérprete de preguntas y medición de la IA | Código listo; falta medir con la llave de Gemini |
-| 2 | Filtros de marca, ciudad y RAM en Inventario | Pendiente |
-| 3 | Consultas en la base, registro de uso y límites | Pendiente |
+| 2 | Filtros de marca, ciudad y RAM en Inventario | Listo |
+| 3 | Consultas en la base, registro de uso y límites | Código listo; la migración se aplica por entorno |
 | 4 | Edge Function `chat-inventario` | Pendiente |
 | 5 | Pantalla, diseñada antes en el [doc 04](04-diseno-ui-ux.md) | Pendiente |
 | 6 | Piloto en desarrollo con Administradores | Pendiente |
@@ -61,7 +61,7 @@ sistema; pedir un cambio, un dato que no se guarda (costo, garantía) u otro tem
 6. Los totales no incluyen los desactivados, salvo que se pidan.
 7. «Por vencer» sin plazo son 90 días, como en el panel.
 
-Las reglas 2, 3, 4 y 6 las aplican las consultas de la etapa 3; las demás ya están en el intérprete.
+Las reglas 2, 3, 4 y 6 las aplican las consultas en la base; las demás, el intérprete.
 
 ## 4. Privacidad
 
@@ -89,8 +89,42 @@ llevará un aviso.
 | `…/periodos.ts` | Convierte «la semana pasada» en fechas |
 | `…/proveedor.ts` | Contrato con la IA. Para cambiar de proveedor se escribe otro adaptador |
 | `…/gemini.ts` | Adaptador de Gemini |
+| `supabase/migrations/20261215120000_chatbot_consultas.sql` | Consultas, límite diario, uso y reportes |
+| `supabase/tests/chatbot.sql` | Pruebas de lo anterior |
 | `scripts/chatbot/casos.ts` | Preguntas de prueba y lo que se debe entender |
 | `scripts/chatbot/evaluar.ts` | Mide los aciertos contra la IA real |
+
+### Consultas en la base
+
+Reciben los filtros en un `jsonb` con los catálogos ya resueltos (id, no texto) y **rechazan** una clave que no
+conocen. Corren con los permisos de quien pregunta.
+
+| Función | Responde |
+| --- | --- |
+| `chat_equipos(filtros, agrupar, limite)` | Conteos, grupos y listas de equipos |
+| `chat_contratos(filtros, limite)` | Contratos por vencer, vencidos o sin fecha |
+| `chat_entregas(tipo, desde, hasta, limite)` | Entregas o devoluciones de un periodo |
+| `chat_movimientos(filtros, limite)` | Altas y cambios de estado de un periodo |
+
+Todas devuelven `total` y `sin_dato`: cuántos registros quedaron fuera porque les falta el dato por el que se
+preguntó. Con eso se arma el aviso de la regla 4.
+
+| `sin_dato` | Significa |
+| --- | --- |
+| `ram`, `condicion`, `ubicacion` | Equipos que cumplen lo demás, pero no tienen ese dato |
+| `antiguedad` | Equipos con el estado importado del Excel: no se sabe desde cuándo lo tienen |
+| `vencimiento` | Contratos sin fecha de vencimiento |
+| `fecha` | Entregas importadas sin fecha real, de todo el sistema |
+| `importados` | Equipos cargados del Excel en ese periodo, que no cuentan como altas |
+
+### Uso y reportes
+
+- `chat_uso` guarda una fila por pregunta enviada a la IA: quién, cuándo, qué consulta eligió, cómo terminó, tokens y
+  tiempo. **No guarda el texto.** La leen los Administradores.
+- `chat_iniciar` aparta la pregunta de la cuota del día (por usuario y global) y `chat_finalizar` la cierra. Solo las
+  llama la Edge Function.
+- `chat_reportes` guarda el texto de una pregunta **solo si el usuario la reporta**. La leen y borran los
+  Administradores.
 
 ## 6. Medir si entiende
 
@@ -123,7 +157,7 @@ Las pruebas de `npm run check` no llaman a la IA ni necesitan llave.
 | Falta | Qué se cambia |
 | --- | --- |
 | Una palabra o forma de decirlo | La descripción del valor en `catalogo.ts` |
-| Un filtro nuevo | El campo en `catalogo.ts` y su filtro en la base (etapa 3) |
+| Un filtro nuevo | El campo en `catalogo.ts` y su filtro en la consulta de la base, con una migración |
 | Un tipo de consulta nuevo | La consulta en `catalogo.ts`, una función en la base y su plantilla de respuesta |
 
 4. Corre la evaluación completa: un cambio en las instrucciones puede afectar a las demás preguntas.
