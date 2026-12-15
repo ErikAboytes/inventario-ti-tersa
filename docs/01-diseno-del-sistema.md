@@ -225,6 +225,8 @@ Lo llena un trigger `AFTER INSERT OR UPDATE` en `equipos`; las funciones RPC ind
 | `actualizar_firmas(asignacion \| devolucion, firmas, lugar)` | Corrige los datos de firma antes de reimprimir (queda en historial) |
 | `cambiar_estado(equipo, estado, apartado_para, motivo, nota)` | Cambios manuales permitidos (§4.1) |
 | `buscar_global(texto, limite)` | Serie, colaborador, folio (sin acentos, palabras salteadas); la URL del QR y el UUID los resuelve el cliente |
+| `chat_equipos`, `chat_contratos`, `chat_entregas`, `chat_movimientos` | Consultas de solo lectura del chatbot ([doc 08](08-chatbot.md)) |
+| `chat_iniciar`, `chat_finalizar` | Límite diario y registro de uso del chatbot; solo con la llave de servicio |
 | `siguiente_folio(tipo)` | Uso interno de las RPC: `CC-26-0001`, `CD-26-0001` |
 | `privado.es_admin()`, `privado.es_usuario_activo()` | Helpers `security definer` usados por las políticas RLS; en un esquema que la API no expone |
 

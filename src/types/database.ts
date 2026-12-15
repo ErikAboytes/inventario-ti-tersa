@@ -153,6 +153,121 @@ export type Database = {
           },
         ]
       }
+      auditoria_usuarios: {
+        Row: {
+          autor_id: string | null
+          cambios: Json
+          creado_en: string
+          id: number
+          usuario_email: string
+          usuario_id: string | null
+        }
+        Insert: {
+          autor_id?: string | null
+          cambios: Json
+          creado_en?: string
+          id?: never
+          usuario_email: string
+          usuario_id?: string | null
+        }
+        Update: {
+          autor_id?: string | null
+          cambios?: Json
+          creado_en?: string
+          id?: never
+          usuario_email?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'auditoria_usuarios_autor_id_fkey'
+            columns: ['autor_id']
+            isOneToOne: false
+            referencedRelation: 'perfiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'auditoria_usuarios_usuario_id_fkey'
+            columns: ['usuario_id']
+            isOneToOne: false
+            referencedRelation: 'perfiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      chat_reportes: {
+        Row: {
+          creado_en: string
+          id: number
+          interpretacion: Json | null
+          pregunta: string
+          usuario_id: string | null
+        }
+        Insert: {
+          creado_en?: string
+          id?: never
+          interpretacion?: Json | null
+          pregunta: string
+          usuario_id?: string | null
+        }
+        Update: {
+          creado_en?: string
+          id?: never
+          interpretacion?: Json | null
+          pregunta?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'chat_reportes_usuario_id_fkey'
+            columns: ['usuario_id']
+            isOneToOne: false
+            referencedRelation: 'perfiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      chat_uso: {
+        Row: {
+          consulta: string | null
+          creado_en: string
+          id: number
+          milisegundos: number | null
+          resultado: string | null
+          tokens_entrada: number | null
+          tokens_salida: number | null
+          usuario_id: string | null
+        }
+        Insert: {
+          consulta?: string | null
+          creado_en?: string
+          id?: never
+          milisegundos?: number | null
+          resultado?: string | null
+          tokens_entrada?: number | null
+          tokens_salida?: number | null
+          usuario_id?: string | null
+        }
+        Update: {
+          consulta?: string | null
+          creado_en?: string
+          id?: never
+          milisegundos?: number | null
+          resultado?: string | null
+          tokens_entrada?: number | null
+          tokens_salida?: number | null
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'chat_uso_usuario_id_fkey'
+            columns: ['usuario_id']
+            isOneToOne: false
+            referencedRelation: 'perfiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       colaboradores: {
         Row: {
           activo: boolean
@@ -1070,6 +1185,46 @@ export type Database = {
           p_nota?: string
         }
         Returns: undefined
+      }
+      chat_contratos: {
+        Args: { p_filtros?: Json; p_limite?: number }
+        Returns: Json
+      }
+      chat_entregas: {
+        Args: {
+          p_desde?: string
+          p_hasta?: string
+          p_limite?: number
+          p_tipo: string
+        }
+        Returns: Json
+      }
+      chat_equipos: {
+        Args: { p_agrupar?: string; p_filtros?: Json; p_limite?: number }
+        Returns: Json
+      }
+      chat_finalizar: {
+        Args: {
+          p_consulta?: string
+          p_id: number
+          p_milisegundos?: number
+          p_resultado: string
+          p_tokens_entrada?: number
+          p_tokens_salida?: number
+        }
+        Returns: undefined
+      }
+      chat_iniciar: {
+        Args: {
+          p_limite_global: number
+          p_limite_usuario: number
+          p_usuario: string
+        }
+        Returns: Json
+      }
+      chat_movimientos: {
+        Args: { p_filtros: Json; p_limite?: number }
+        Returns: Json
       }
       confirmar_estado: {
         Args: { p_equipo: string; p_nota?: string }
