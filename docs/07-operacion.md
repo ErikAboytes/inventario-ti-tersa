@@ -21,7 +21,7 @@ despliegue.
 | Caddy | `~/caddy/Caddyfile` (copia de [`despliegue/Caddyfile`](../despliegue/Caddyfile)) | Publica la página y solo `/auth/v1`, `/rest/v1` y `/functions/v1`. |
 | Supabase | `~/supabase-project`, versión `self-hosted/v0.8.3`, con [`docker-compose.recorte.yml`](../despliegue/docker-compose.recorte.yml) | Encendidos: `db`, `auth`, `rest`, `functions`, `api-gw` y `templates-server`. Apagados: panel, Realtime, Storage, pooler. |
 | Secretos de Supabase | `~/supabase-project/.env` (permisos 600) | Ver [Inventario de secretos](#inventario-de-secretos). |
-| Edge Function | `~/supabase-project/volumes/functions/admin-usuarios/` | Copia de `supabase/functions/admin-usuarios/`. |
+| Edge Functions | `~/supabase-project/volumes/functions/admin-usuarios/` y `_shared/` | Copias de las carpetas de `supabase/functions/`. `chat-inventario` aún no se instala. |
 | Plantillas de correo | `~/supabase-project/volumes/templates/` (`invite.html`, `recovery.html`) | Copias de `supabase/templates/invitacion.html` y `recuperacion.html`. |
 | Respaldos | `~/respaldos/` (7 copias) y `~/respaldos/registro.log` | Cron diario 02:30. **Solo en el mismo servidor** (ver [Pendientes](#pendientes)). |
 | Puertos abiertos | 80 y 443 (Caddy), 22 (SSH) | Gateway `127.0.0.1:8000` y base `127.0.0.1:5432` no salen del servidor. |
@@ -77,13 +77,17 @@ dentro del contenedor:
 docker exec -i supabase-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 < prueba.sql
 ```
 
-### 2.2 Edge Function `admin-usuarios`
+### 2.2 Edge Functions
 
-Solo si cambió `supabase/functions/admin-usuarios/`. En el autoalojado no hay `supabase functions deploy`: se
-copian los archivos y se reinicia el servicio.
+Solo si cambió algo en `supabase/functions/`. En el autoalojado no hay `supabase functions deploy`: se
+copian los archivos y se reinicia el servicio. `_shared/` la usan todas: **cópiala siempre primero**; sin ella,
+`admin-usuarios` deja de arrancar.
 
 ```sh
 # Desde la carpeta del repositorio
+ssh -i <llave .pem> ubuntu@inventario.grupotersa.com.mx mkdir -p supabase-project/volumes/functions/_shared
+scp -i <llave .pem> supabase/functions/_shared/origenes.ts \
+  ubuntu@inventario.grupotersa.com.mx:supabase-project/volumes/functions/_shared/
 scp -i <llave .pem> supabase/functions/admin-usuarios/index.ts supabase/functions/admin-usuarios/reglas.ts \
   ubuntu@inventario.grupotersa.com.mx:supabase-project/volumes/functions/admin-usuarios/
 ```
@@ -111,6 +115,26 @@ Si falta la variable, la función acepta cualquier origen (y lo avisa en su log 
 `ORIGENES_PERMITIDOS no está definida`). Si **Usuarios** muestra «Este sitio no puede administrar usuarios», el
 dominio de la página no está en la lista. En el proyecto de desarrollo (Supabase hosted) se deja sin definir: los
 *deploy previews* de Netlify cambian de dominio en cada PR.
+
+**Chatbot (`chat-inventario`).** Todavía **no** se instala en producción: falta el visto bueno de la empresa para el
+plan gratuito de Gemini y el piloto en desarrollo ([doc 08](08-chatbot.md)). Cuando se decida, después de aplicar las
+migraciones del chatbot:
+
+```sh
+# Desde la carpeta del repositorio (sin los *.test.ts)
+ssh -i <llave .pem> ubuntu@inventario.grupotersa.com.mx mkdir -p supabase-project/volumes/functions/chat-inventario
+scp -i <llave .pem> $(ls supabase/functions/chat-inventario/*.ts | grep -v '\.test\.ts$') \
+  ubuntu@inventario.grupotersa.com.mx:supabase-project/volumes/functions/chat-inventario/
+```
+
+```sh
+# En el servidor: la llave se escribe a mano, nunca se copia de un chat
+nano ~/supabase-project/.env        # agregar GEMINI_API_KEY=… y CHAT_ACTIVO=si
+cd ~/supabase-project && docker compose up -d functions
+```
+
+Para apagarlo: `CHAT_ACTIVO=no` en el `.env` y `docker compose up -d functions`. Las demás variables
+(`CHAT_MODELO`, límites) están en el [doc 08 § 6](08-chatbot.md#configuración).
 
 ### 2.3 Página
 
@@ -364,6 +388,7 @@ repositorio.
 | `POSTGRES_PASSWORD` | `~/supabase-project/.env` | Quien tenga SSH | [Contraseña de la base](#contraseña-de-la-base-postgres_password) |
 | `JWT_SECRET`, `SERVICE_ROLE_KEY` y llaves secretas nuevas | `~/supabase-project/.env`; los contenedores las reciben al arrancar | Quien tenga SSH | [JWT](#jwt-service_role-y-clave-pública) |
 | `ANON_KEY` / clave publicable | `~/supabase-project/.env`; **va compilada dentro de la página** (no es secreta, pero no se versiona) | Quien tenga SSH | Se rota junto con el JWT |
+| `GEMINI_API_KEY` (chatbot) | Desarrollo: secretos del proyecto Supabase «Tersa». Producción (cuando se instale): `~/supabase-project/.env` | Dueño del proyecto de Google AI Studio | Crear otra en AI Studio, reemplazarla y borrar la anterior |
 | `SMTP_PASS` (buzón soporte@) | `~/supabase-project/.env`; la contraseña original la administra el área de correo | TI / correo | [SMTP](#smtp) |
 | `DASHBOARD_PASSWORD`, `SECRET_KEY_BASE`, `VAULT_ENC_KEY`, `PG_META_CRYPTO_KEY` y demás del `.env` | `~/supabase-project/.env` | Quien tenga SSH | Con los servicios que los usan apagados no hay urgencia; si se rotan, `--force-recreate` |
 | Certificado HTTPS | Volumen `caddy_data` | Caddy, automático | No se toca; Caddy lo renueva |
@@ -383,7 +408,7 @@ Primero: `docker ps`, `free -m`, `df -h /`. La mayoría de las fallas se ven ah�
 | La página no abre o da error de certificado | `docker ps` (¿`caddy` arriba?), `docker logs --tail 50 caddy`, que el DNS siga apuntando a la IP elástica y que 80/443 sigan abiertos | `docker start caddy`; si el DNS o el grupo de seguridad cambiaron, con TI |
 | La página abre en blanco | Consola del navegador; `cat ~/caddy/dist/version.txt` | Regresar a `dist.anterior` ([2.3](#23-página)) y volver a publicar |
 | No deja iniciar sesión / errores 5xx en `/auth/v1` o `/rest/v1` | `cd ~/supabase-project && docker compose ps`; `docker compose logs --tail 100 auth rest api-gw` | `docker compose up -d`; si un contenedor se reinicia en bucle, el log dice qué variable o servicio falta |
-| **Usuarios** no carga o no invita | `docker compose logs --tail 100 functions` | Reiniciar `functions`; revisar que la función esté copiada ([2.2](#22-edge-function-admin-usuarios)) |
+| **Usuarios** no carga o no invita | `docker compose logs --tail 100 functions` | Reiniciar `functions`; revisar que la función esté copiada ([2.2](#22-edge-functions)) |
 | No llegan invitaciones ni recuperaciones | `docker compose logs auth \| grep -i smtp`; carpeta de spam | Contraseña del buzón vencida o cambiada ([SMTP](#smtp)) |
 | Lentitud, reinicios, «out of memory» | `free -m`, `docker stats --no-stream`, `dmesg \| grep -i oom` | En reposo debe haber más de 300 MiB disponibles; si no, pedir a TI el `t3.medium` |
 | CPU al máximo de forma sostenida | Consola de AWS: créditos de CPU del `t3` | Pedir a TI créditos ilimitados (pendiente) |

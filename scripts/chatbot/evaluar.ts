@@ -1,4 +1,4 @@
-// Mide cuántas preguntas entiende la IA (docs/08-chatbot.md §6). Gasta cuota: una solicitud por pregunta.
+// Mide cuántas preguntas entiende la IA (docs/08-chatbot.md §7). Gasta cuota: una solicitud por pregunta.
 //
 //   npm run chatbot:evaluar                        las 36 preguntas con sus variantes
 //   npm run chatbot:evaluar -- --base              solo las 36 aprobadas

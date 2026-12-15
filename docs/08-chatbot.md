@@ -3,15 +3,15 @@
 Un chat que responde preguntas sobre el inventario en español («¿cuántas laptops HP hay en Tijuana?»). Solo
 consulta: no modifica nada.
 
-**Estado:** en desarrollo. Están el intérprete de preguntas, los filtros de Inventario y las consultas en la base.
-Todavía no hay Edge Function ni pantalla, y no está en producción.
+**Estado:** en desarrollo. Están el intérprete de preguntas, los filtros de Inventario, las consultas en la base y la
+Edge Function. Todavía no hay pantalla y no está en producción.
 
 | Etapa | Qué entrega | Estado |
 | --- | --- | --- |
 | 1 | Intérprete de preguntas y medición de la IA | Listo |
 | 2 | Filtros de marca, ciudad y RAM en Inventario | Listo |
 | 3 | Consultas en la base, registro de uso y límites | Código listo; la migración se aplica por entorno |
-| 4 | Edge Function `chat-inventario` | Pendiente |
+| 4 | Edge Function `chat-inventario` | Código listo; se instala por entorno ([§ 6](#6-edge-function)) |
 | 5 | Pantalla, diseñada antes en el [doc 04](04-diseno-ui-ux.md) | Pendiente |
 | 6 | Piloto en desarrollo con Administradores | Pendiente |
 
@@ -74,9 +74,13 @@ Sus términos piden no enviar información personal ni confidencial.
 | La consulta anterior ya interpretada, si la hay | Nombre, correo o sesión de quien pregunta |
 | Las instrucciones fijas del catálogo | Listas de empresas, ubicaciones o colaboradores |
 
-Para reducir el riesgo, la Edge Function (etapa 4) detectará nombres de colaboradores, correos, series y folios antes
-de llamar a la IA y los mandará al buscador. No atrapa todo: un nombre suelto puede pasar, y por eso la pantalla
-llevará un aviso.
+Para reducir el riesgo, la Edge Function revisa la pregunta antes de llamar a la IA. Si trae un correo, un teléfono,
+un folio (`CC-26-0001`), algo con forma de serie (letras y números juntos, 6 o más) o dos palabras seguidas del nombre
+de un colaborador registrado, no la envía: responde que eso lo encuentra el **buscador** del sistema. Los pares que
+también forman el nombre de una ubicación, empresa o marca no cuentan («Plaza López Mateos» no es una persona).
+
+No atrapa todo: un nombre o un apellido sueltos no se distinguen de cualquier otra palabra y pueden pasar. Por eso
+la pantalla llevará un aviso.
 
 **Antes del piloto** hace falta el visto bueno de la empresa para usar el plan gratuito.
 
@@ -89,6 +93,12 @@ llevará un aviso.
 | `…/periodos.ts` | Convierte «la semana pasada» en fechas |
 | `…/proveedor.ts` | Contrato con la IA. Para cambiar de proveedor se escribe otro adaptador |
 | `…/gemini.ts` | Adaptador de Gemini |
+| `…/index.ts` | La Edge Function: sesión, rol, configuración y conexión con la base |
+| `…/atender.ts` | El flujo de una pregunta, de principio a fin |
+| `…/privacidad.ts` | Lo que no se envía a la IA |
+| `…/resolver.ts` | Relaciona «Tijuana» o «HP» con los catálogos; ofrece opciones si hay varias |
+| `…/respuestas.ts` | Plantillas: texto, filtros entendidos, tabla, avisos y enlace a Inventario |
+| `supabase/functions/_shared/origenes.ts` | Orígenes y CORS, compartidos con `admin-usuarios` |
 | `supabase/migrations/20261215120000_chatbot_consultas.sql` | Consultas, límite diario, uso y reportes |
 | `supabase/tests/chatbot.sql` | Pruebas de lo anterior |
 | `scripts/chatbot/casos.ts` | Preguntas de prueba y lo que se debe entender |
@@ -126,7 +136,71 @@ preguntó. Con eso se arma el aviso de la regla 4.
 - `chat_reportes` guarda el texto de una pregunta **solo si el usuario la reporta**. La leen y borran los
   Administradores.
 
-## 6. Medir si entiende
+## 6. Edge Function
+
+`POST /functions/v1/chat-inventario` con la sesión del usuario. Recibe una de dos cosas:
+
+| Cuerpo | Qué hace |
+| --- | --- |
+| `{"pregunta": "…", "anterior": {consulta, filtros}}` | Interpreta con la IA. `anterior` es opcional: la consulta de la respuesta previa, para el seguimiento |
+| `{"interpretacion": {consulta, filtros}}` | Una opción elegida. **No llama a la IA ni gasta cuota** |
+
+Las dos se validan contra el catálogo: la página no puede pedir una consulta que la IA no podría devolver.
+
+Responde un objeto con `tipo`:
+
+| `tipo` | Lleva |
+| --- | --- |
+| `respuesta` | `texto`, `filtros` entendidos, `avisos`, `tabla` opcional, `enlace` opcional a Inventario e `interpretacion` para la siguiente pregunta |
+| `opciones` | `texto` y `opciones` (`texto` + `interpretacion`) cuando un lugar, marca o empresa coincide con varios |
+| `buscador` | `texto` y `buscar`: la pregunta trae datos personales y se resuelve en el buscador |
+| `aviso` | `texto` y `reportable`: fuera de tema, pedir un cambio, no entendida, límite o falla de la IA |
+
+Los errores (sin sesión, sin permiso, pregunta vacía o de más de 300 caracteres, asistente apagado) llegan como
+`{"error": "…"}` con su código HTTP, igual que en `admin-usuarios`.
+
+El enlace **Ver en Inventario** solo aparece si la lista de Inventario muestra exactamente lo mismo; por ejemplo, no
+con varias condiciones, por estado de la República o con plazos de contrato distintos a 90 días.
+
+**Permisos.** Las consultas usan la sesión de quien pregunta, así que el RLS aplica igual que en la página. La llave
+de servicio solo se usa para comprobar el perfil y para `chat_iniciar` / `chat_finalizar`. Durante el piloto solo
+responde a Administradores.
+
+### Configuración
+
+| Variable | Para qué | Si no está |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Llave de Gemini (secreto) | El asistente queda apagado |
+| `CHAT_ACTIVO` | Interruptor: `si` lo enciende | **Apagado** |
+| `CHAT_SOLO_ADMIN` | `no` lo abre a los Lectores | Solo Administradores |
+| `CHAT_MODELO` | Modelo de Gemini | `gemini-3.5-flash-lite` |
+| `CHAT_LIMITE_USUARIO` | Preguntas por persona al día | 50 |
+| `CHAT_LIMITE_GLOBAL` | Preguntas de todos al día | 400 (el plan gratuito permite 500) |
+| `ORIGENES_PERMITIDOS` | Sitios que pueden usarla, como en `admin-usuarios` | Cualquiera |
+
+El día se cuenta con la hora de Tijuana. Las preguntas que van al buscador y las opciones elegidas no cuentan.
+
+### Instalar en desarrollo (Supabase «Tersa»)
+
+La llave la guarda Erik como secreto del proyecto; nunca se pega en el chat ni en el repositorio:
+
+```powershell
+npx supabase secrets set --project-ref xjjadzzjhbiezvjjgsst GEMINI_API_KEY=<llave> CHAT_ACTIVO=si
+npx supabase functions deploy chat-inventario --project-ref xjjadzzjhbiezvjjgsst
+```
+
+Para apagarlo sin borrar nada: `npx supabase secrets set --project-ref xjjadzzjhbiezvjjgsst CHAT_ACTIVO=no`.
+
+En producción todavía no se instala; cuando se decida, los pasos están en el
+[doc 07 § 2.2](07-operacion.md#22-edge-functions).
+
+### Probar en local
+
+Con Docker y una copia desechable del proyecto (no con el `supabase/` del repositorio, para no mezclar datos):
+`npx supabase start`, datos inventados y
+`npx supabase functions serve chat-inventario --env-file <archivo con GEMINI_API_KEY y CHAT_ACTIVO=si>`.
+
+## 7. Medir si entiende
 
 Necesita una llave de Gemini, creada en [AI Studio](https://aistudio.google.com/api-keys) en un proyecto **sin
 facturación**. Copia `supabase/functions/.env.example` como `supabase/functions/.env` y pégala ahí; git ignora ese
@@ -150,7 +224,7 @@ de mediana y 9.3 s de máximo. El plan gratuito del proyecto permite 15 solicitu
 
 Las pruebas de `npm run check` no llaman a la IA ni necesitan llave.
 
-## 7. Agregar una pregunta
+## 8. Agregar una pregunta
 
 1. Agrega el caso en `scripts/chatbot/casos.ts`, con dos variantes y lo que se debe entender, y cambia el total en
    `casos.test.ts`. Usa nombres y series inventados: el repositorio es público.
