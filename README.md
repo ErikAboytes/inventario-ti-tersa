@@ -143,7 +143,8 @@ equipo no puede entregarse dos veces aunque dos personas lo intenten al mismo ti
 ├─ supabase/
 │  ├─ migrations/                 Esquema versionado (tablas, RLS, funciones)
 │  ├─ functions/admin-usuarios/   Edge Function para invitar y administrar usuarios
-│  ├─ functions/chat-inventario/  Intérprete de preguntas del chatbot (en desarrollo)
+│  ├─ functions/chat-inventario/  Edge Function del chatbot de consultas (en desarrollo)
+│  ├─ functions/_shared/          Código común de las Edge Functions (orígenes y CORS)
 │  ├─ tests/                      Pruebas SQL de las reglas de negocio
 │  └─ templates/                  Plantilla del correo de invitación
 ├─ scripts/migracion/             Extracción y conciliación del Excel original (Python)

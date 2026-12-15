@@ -421,6 +421,8 @@ adaptable, accesibilidad y rutas) está en **[04 — Diseño UI/UX](04-diseno-ui
 ├─ supabase/
 │  ├─ migrations/                SQL versionado (esquema, RLS, funciones)
 │  ├─ functions/admin-usuarios/  Edge Function de invitación y roles
+│  ├─ functions/chat-inventario/ Edge Function del chatbot de consultas (docs/08)
+│  ├─ functions/_shared/         código común de las Edge Functions
 │  ├─ tests/                     pruebas SQL de reglas de negocio
 │  └─ templates/                 correo de invitación
 ├─ scripts/migracion/            extracción y normalización del Excel

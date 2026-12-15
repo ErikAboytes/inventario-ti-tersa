@@ -41,10 +41,17 @@ services:
     volumes:
       - ./volumes/templates:/templates:ro
 
-  # Sitios desde los que se administran usuarios (Edge Function admin-usuarios). El valor va en el .env.
+  # Variables de las Edge Functions; los valores van en el .env. ORIGENES_PERMITIDOS: sitios que pueden usarlas.
+  # Las CHAT_*: chatbot (docs/08-chatbot.md § 6); sin CHAT_ACTIVO=si queda apagado.
   functions:
     environment:
       ORIGENES_PERMITIDOS: ${ORIGENES_PERMITIDOS:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      CHAT_ACTIVO: ${CHAT_ACTIVO:-no}
+      CHAT_SOLO_ADMIN: ${CHAT_SOLO_ADMIN:-si}
+      CHAT_MODELO: ${CHAT_MODELO:-}
+      CHAT_LIMITE_USUARIO: ${CHAT_LIMITE_USUARIO:-}
+      CHAT_LIMITE_GLOBAL: ${CHAT_LIMITE_GLOBAL:-}
 
   auth:
     environment:

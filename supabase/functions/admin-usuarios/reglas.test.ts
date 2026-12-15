@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  cabecerasCors,
-  cambioSobreSiMismo,
-  leerOrigenes,
-  mensajeDeFallo,
-  origenAceptado,
-  urlDeInvitacion,
-  validarSolicitud,
-} from './reglas'
+import { cabecerasCors, leerOrigenes, origenAceptado } from '../_shared/origenes'
+import { cambioSobreSiMismo, mensajeDeFallo, urlDeInvitacion, validarSolicitud } from './reglas'
 
 const ID = '0e8f4a2b-1c3d-4e5f-8a9b-0c1d2e3f4a5b'
 
@@ -31,11 +24,15 @@ describe('admin-usuarios · validación', () => {
         rol: 'lector',
       },
     })
-    expect(validarSolicitud({ accion: 'invitar', email: 'ana', nombre: 'Ana', rol: 'lector' })).toEqual({
+    expect(
+      validarSolicitud({ accion: 'invitar', email: 'ana', nombre: 'Ana', rol: 'lector' }),
+    ).toEqual({
       ok: false,
       error: 'Escribe un correo válido.',
     })
-    expect(validarSolicitud({ accion: 'invitar', email: 'a@b.mx', nombre: ' ', rol: 'lector' })).toMatchObject({
+    expect(
+      validarSolicitud({ accion: 'invitar', email: 'a@b.mx', nombre: ' ', rol: 'lector' }),
+    ).toMatchObject({
       ok: false,
     })
     expect(
@@ -108,9 +105,9 @@ describe('admin-usuarios · reglas', () => {
 
   it('traduce los errores de Supabase sin mostrar detalles técnicos', () => {
     expect(mensajeDeFallo({ status: 429, message: 'Email rate limit exceeded' })).toMatch(/límite/)
-    expect(mensajeDeFallo({ message: 'A user with this email address has already been registered' })).toBe(
-      'Ya existe un usuario con ese correo.',
-    )
+    expect(
+      mensajeDeFallo({ message: 'A user with this email address has already been registered' }),
+    ).toBe('Ya existe un usuario con ese correo.')
     expect(mensajeDeFallo({ message: 'Debe quedar al menos un Administrador activo.' })).toBe(
       'Debe quedar al menos un Administrador activo.',
     )

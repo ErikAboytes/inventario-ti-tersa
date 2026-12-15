@@ -2,13 +2,11 @@
 // desactivar/reactivar usuarios. Usa la llave de servicio, así que primero comprueba que quien llama es un
 // Administrador activo. La protección del último Administrador la garantiza la BD (perfiles_ultimo_admin).
 import { createClient } from 'npm:@supabase/supabase-js@2.118.0'
+import { cabecerasCors, leerOrigenes, origenAceptado } from '../_shared/origenes.ts'
 import {
   BLOQUEO_INDEFINIDO,
-  cabecerasCors,
   cambioSobreSiMismo,
-  leerOrigenes,
   mensajeDeFallo,
-  origenAceptado,
   urlDeInvitacion,
   validarSolicitud,
 } from './reglas.ts'
