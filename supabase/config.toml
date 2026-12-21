@@ -412,3 +412,7 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 # igual con llaves JWT heredadas o con las nuevas llaves de firma.
 [functions.admin-usuarios]
 verify_jwt = false
+
+# Chatbot · chat-inventario también valida la sesión y el perfil en el código (docs/08-chatbot.md § 6).
+[functions.chat-inventario]
+verify_jwt = false

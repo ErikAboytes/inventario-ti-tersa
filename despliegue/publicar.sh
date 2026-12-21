@@ -72,6 +72,7 @@ rm -rf dist
 VITE_SUPABASE_URL="$url" \
 VITE_SUPABASE_PUBLISHABLE_KEY="$PUBLICAR_CLAVE_PUBLICA" \
 VITE_URL_PUBLICA="$url" \
+VITE_CHAT_ACTIVO="${PUBLICAR_CHAT_ACTIVO:-no}" \
   npm run build
 
 [ -f dist/index.html ] || falla "la compilación no generó dist/index.html."

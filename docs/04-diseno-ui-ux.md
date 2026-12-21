@@ -141,6 +141,7 @@ MÓVIL
 | P-26 | `/devoluciones/:id`            | Detalle de devolución (+ carta bajo demanda)                         | todos               | 5 (carta en 6)                 |
 | P-30 | `/historial`                   | Historial de movimientos                                             | todos               | 7                              |
 | P-31 | `/buscar`                      | Resultados de búsqueda global                                        | todos               | 6                              |
+| P-32 | — (panel)                      | Asistente de consultas, desde cualquier pantalla (chatbot, doc 08)   | admin en el piloto  | chatbot 5                      |
 | P-40 | `/colaboradores`               | Colaboradores (lista)                                                | todos               | 2                              |
 | P-41 | `/colaboradores/:id`           | Ficha de colaborador                                                 | todos               | 2 (+ equipos en 5)             |
 | P-50 | `/catalogos/:catalogo`         | Empresas, contratos, ubicaciones, unidades de negocio, subcategorías | todos (edita admin) | 2                              |
@@ -161,6 +162,7 @@ Diálogos:
 | D-06 | Menú móvil                                    | barra superior (móvil)     |
 | D-07 | Alta rápida de colaborador                    | P-21                       |
 | D-08 | Invitar usuario / cambiar rol                 | P-60                       |
+| D-09 | Reportar una pregunta del chatbot             | P-32                       |
 
 Todos los diálogos cierran con **Escape** y con un botón visible, atrapan el foco y lo devuelven al
 elemento que los abrió.
@@ -463,6 +465,106 @@ campo por campo. Exportable a CSV.
 Datos, equipos que tiene ahora (con _Registrar devolución_), historial de asignaciones y devoluciones,
 _Nueva entrega para este colaborador_ (abre P-21 con el paso 1 resuelto).
 
+### P-32 · Asistente de consultas (chatbot)
+
+> Diseño aprobado el 2026-12-20. La primera versión era una página «Consultas» en el menú; Erik la cambió por un
+> asistente desplegable desde cualquier pantalla. Contrato de la función y reglas en el [doc 08](08-chatbot.md).
+
+**Para qué:** responder en segundos preguntas que hoy obligan a combinar filtros («¿cuántas laptops hay en stock en
+Tijuana?», «¿qué contratos vencen en 90 días?»), sin salir de lo que se está haciendo. No sustituye a Inventario: cada
+respuesta dice qué entendió y, cuando se puede, lleva a la lista con esos filtros para comprobar la cifra.
+
+**Dónde vive:** un botón flotante abajo a la derecha en todas las pantallas con menú. Al tocarlo se despliega un panel
+lateral. No tiene ruta ni entrada en el menú. Solo aparece si el sitio se construyó con `VITE_CHAT_ACTIVO=si` y,
+durante el piloto, solo para Administradores. No está en el acceso ni en las vistas para imprimir.
+
+```text
+COMPUTADORA                                              TELÉFONO (pantalla completa)
++----------------------------+--------------------------+  +--------------------------+
+| TERSA  [ Buscar… ]         | Asistente  Ejemplos ✎  ✕ |  | Asistente  Ejemplos ✎  ✕ |
++--------+-------------------+--------------------------+  +--------------------------+
+| Panel  | Inventario        | ⓘ No escribas nombres…   |  | ⓘ No escribas nombres…   |
+| Inven… |                   +--------------------------+  |   Más información        |
+| Entre… | (se sigue usando) |    [¿cuántas laptops hay]|  +--------------------------+
+| Histo… |                   |                    10:42 |  |    [¿cuántas laptops hay]|
+|        |                   | +----------------------+ |  |                    10:42 |
+|        |                   | | Hay 24 laptops.      | |  | +----------------------+ |
+|        |                   | | Entendí [Laptop] […] | |  | | Hay 24 laptops.      | |
+|        |                   | | ⚠ 6 sin ubicación    | |  | | …                    | |
+|        |                   | | Ver en Inventario →  | |  | +----------------------+ |
+|        |                   | +----------------------+ |  |                          |
+|        |                   +--------------------------+  +--------------------------+
+|        |                   | [ Ej.: monitores… ] [➤]  |  | [ Ej.: monitores… ] [➤]  |
++--------+-------------------+--------------------------+  +--------------------------+
+```
+
+**Botón**
+
+- Redondo, 56 px, azul de marca, icono `MessageSquareText`, nombre «Abrir asistente». Se oculta con el panel abierto.
+- El contenido deja 96 px libres al final para que nunca tape la paginación. En el teléfono se oculta en
+  `/asignaciones/nueva`, que tiene su propia barra fija abajo.
+- Si llega una respuesta con el panel cerrado, muestra un punto amarillo y su nombre pasa a «Abrir asistente, hay una
+  respuesta nueva».
+- Los avisos breves salen en la misma esquina: suben para no taparlo y, con el panel abierto, salen a su izquierda.
+
+**Panel**
+
+| | Computadora (≥ 1024 px) | Tableta y teléfono |
+| --- | --- | --- |
+| Tamaño | 440 px, alto completo, encima del contenido | 440 px con velo; pantalla completa por debajo de 640 px |
+| Pantalla de atrás | Se sigue usando; un clic fuera no lo cierra | Bloqueada (modal) |
+| Al seguir un enlace | Navega y el panel sigue abierto | Navega y se cierra |
+
+| Parte | Comportamiento |
+| --- | --- |
+| Encabezado | «Asistente» y cerrar. Con la conversación iniciada, también **Ejemplos** (los despliega; se cierran al elegir uno o con Escape) y **Nueva conversación**, que la vacía y olvida el contexto. Sin confirmación: no se pierde nada guardado |
+| Franja de privacidad | Siempre visible: «No escribas nombres, correos ni series.» y **Más información**, que explica que las preguntas se envían a Google (Gemini). Es la regla del doc 08 § 4 |
+| Primer uso | «¿Qué quieres saber del inventario?» y 6 ejemplos en dos grupos, que envían la pregunta al tocarlos. **Localizar y entregar:** _Equipos no localizados por ubicación_ · _¿Qué equipos no localizados hay en Tijuana?_ · _¿Cuántas laptops hay en stock en Tijuana?_ **Dar seguimiento:** _¿Qué contratos vencen en los próximos 90 días?_ · _Equipos en mantenimiento por más de 30 días_ · _¿Cuántas entregas hubo la semana pasada?_ |
+| Conversación | Con su propio desplazamiento, lo más reciente abajo. Al enviar y al llegar la respuesta, la pregunta queda arriba a la vista. Se conservan las últimas 20 |
+| Campo | 1 a 3 renglones, máximo 300 caracteres. Con teclado físico, **Enter** envía y **Mayús+Enter** salta de línea. En pantallas táctiles **Enter salta de línea y solo el botón envía**, para no gastar cuota con preguntas a medias. Con el campo vacío, **↑** recupera la última pregunta. El contador aparece desde 250. Mientras llega una respuesta no se puede enviar otra |
+
+**Mensajes.** La pregunta va en una burbuja azul de marca a la derecha, con la hora debajo; la respuesta, a la
+izquierda, en superficie clara. Sin avatares ni «escribiendo…»: mientras responde se ve un esqueleto.
+
+| `tipo` | Se ve | Acciones |
+| --- | --- | --- |
+| `respuesta` | Texto a 18 px con los números en peso 600. Abajo «Entendí» y los filtros como chips de solo lectura. Los avisos, con icono `TriangleAlert`, tono Mantenimiento. La tabla de dos columnas se ve como tabla; las demás, como lista, porque no caben en el panel. Hasta 10 filas, con enlace en la serie o el folio | **Ver en Inventario →** si viene `enlace` · **Reportar respuesta** |
+| `opciones` | El texto y las opciones como botones, uno por renglón | Al elegir una se envía su interpretación, sin IA ni cuota. Queda marcada con ✓ y las demás se deshabilitan. La respuesta llega como mensaje nuevo |
+| `buscador` | Texto con icono `Search` | **Abrir en el buscador** → `/buscar?q=<buscar>` |
+| `aviso` | Fuera de tema, pedir un cambio, no entendida, límite del día o falla de la IA | **Reportar esta pregunta**, solo si `reportable` |
+| `respuesta` sin resultados | «No hay laptops con esos filtros.» con el peso de una cifra, los chips y los avisos: así se distingue «no hay» de «entendió otra cosa» | **Editar pregunta**, que la pasa al campo · **Reportar respuesta** |
+| Error HTTP | El mensaje del servidor, tono No localizado | **Reintentar** |
+| Sin conexión o sin respuesta | «No se pudo conectar. Revisa tu conexión.» o, a los 25 s, «La consulta tardó demasiado.» La pregunta vuelve al campo si está vacío | **Reintentar**, en el mismo mensaje |
+
+- **Seguimiento:** la pregunta nueva lleva como `anterior` la `interpretacion` de la última `respuesta`. Los chips de
+  «Entendí» dicen qué contexto se usó.
+- **Espera:** a los 8 s agrega «Está tardando más de lo normal…». Corta a los 25 s porque la función espera hasta 10 s
+  por intento a la IA y puede reintentar una vez. No se reintenta sola: puede haber gastado cuota.
+- **Apagado** (503) o **sin permiso** (403): la franja lo dice, ofrece Inventario y el campo se deshabilita. Al cerrar y
+  abrir el panel se puede volver a intentar.
+- **Memoria:** la conversación vive en memoria del navegador. Se conserva al cerrar el panel y al cambiar de pantalla, y
+  se borra al recargar o cerrar sesión. El texto solo se guarda en la base si se reporta.
+
+**Reportar (D-09).** Diálogo corto: «Se enviará a Sistemas el texto de la pregunta y lo que entendió el asistente,
+para mejorarlo. Revisa que no tenga nombres ni datos personales.» Muestra la pregunta en solo lectura. Botones
+**Enviar reporte** y **Cancelar**. Al enviar: aviso «Reporte enviado. Gracias.» y el botón pasa a «Reportada»
+(deshabilitado). Se inserta en `chat_reportes` (`pregunta`, `interpretacion`).
+
+**Accesibilidad**
+
+- El panel es un `dialog` con nombre «Asistente»; en computadora no es modal. La conversación es una lista ordenada y
+  cada mensaje un `article` con la pregunta como encabezado.
+- Un único `role="status"` oculto anuncia el texto principal, los filtros entendidos y los avisos de datos faltantes.
+  De la tabla solo dice cuántas filas tiene.
+- Al abrir, el foco va al campo; en pantallas táctiles, al panel, para que el teclado no tape los ejemplos. Después de
+  enviar se queda en el campo. Al elegir una opción o enviar un reporte pasa al mensaje.
+- **Escape** cierra el panel solo si el foco está dentro (en computadora puede ser para un menú de la pantalla) y
+  devuelve el foco al botón.
+- Nada depende solo del color. Objetivos táctiles ≥ 44 px.
+
+**Movimiento:** el panel entra desde la derecha en 250 ms y sale en 180 ms; los mensajes entran con
+`animate-aparecer`. Todo bajo `motion-safe:`.
+
 ## 7. Identidad visual — Grupo Tersa
 
 **Dirección: minimalista, moderna y empresarial.** La interfaz es casi toda blanca y gris muy claro. El
@@ -645,7 +747,8 @@ BARRA SUPERIOR Y MENÚ (escritorio)
   confirmaciones para acciones triviales o que se pueden deshacer.
 - **Botones con verbos del negocio:** «Registrar entrega», «Registrar devolución», «Imprimir carta» (nunca «Aceptar»/«OK»).
 - **Formatos:** fechas `dd/mm/aaaa`; miles con coma (1,463); folios y series en fuente tabular.
-- **Teclado:** `/` busca · Escape cierra · Enter envía · flechas en listas desplegables.
+- **Teclado:** `/` busca · Escape cierra · Enter envía (excepto en P-32 con pantalla táctil, donde salta de línea) ·
+  flechas en listas desplegables.
 
 ## 10. Accesibilidad (objetivo WCAG 2.2 AA)
 

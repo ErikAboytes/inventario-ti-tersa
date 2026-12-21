@@ -36,10 +36,16 @@ export default defineConfig({
       name: 'movil',
       use: { ...devices['Pixel 7'] },
       dependencies: ['sesiones'],
-      testMatch: /movil\.spec\.ts|publico\.spec\.ts|navegacion\.spec\.ts/,
+      testMatch: /movil\.spec\.ts|publico\.spec\.ts|navegacion\.spec\.ts|consultas\.spec\.ts/,
     },
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined
-    : { command: 'npm run dev', url: base, reuseExistingServer: true, timeout: 60_000 },
+    : {
+        command: 'npm run dev',
+        url: base,
+        reuseExistingServer: true,
+        timeout: 60_000,
+        env: { VITE_CHAT_ACTIVO: 'si' },
+      },
 })

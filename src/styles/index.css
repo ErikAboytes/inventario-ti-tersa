@@ -78,6 +78,8 @@
   --animate-hoja-bajar: hoja-bajar 180ms cubic-bezier(0.3, 0, 1, 1) both;
   --animate-panel-izquierda-entrar: panel-izquierda 250ms cubic-bezier(0.2, 0, 0, 1) both;
   --animate-panel-izquierda-salir: panel-izquierda-salir 180ms cubic-bezier(0.3, 0, 1, 1) both;
+  --animate-panel-derecha-entrar: panel-derecha 250ms cubic-bezier(0.2, 0, 0, 1) both;
+  --animate-panel-derecha-salir: panel-derecha-salir 180ms cubic-bezier(0.3, 0, 1, 1) both;
   --animate-desplegar: desplegar 120ms cubic-bezier(0.2, 0, 0, 1) both;
   --animate-aviso-entrar: aparecer 200ms cubic-bezier(0.2, 0, 0, 1) both;
   --animate-aviso-salir: velo-salir 150ms cubic-bezier(0.3, 0, 1, 1) both;
@@ -103,6 +105,16 @@
   @keyframes panel-izquierda {
     from {
       transform: translateX(-100%);
+    }
+  }
+  @keyframes panel-derecha {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes panel-derecha-salir {
+    to {
+      transform: translateX(100%);
     }
   }
   @keyframes dialogo-salir {
@@ -236,6 +248,10 @@
 }
 ::view-transition-group(menu) {
   z-index: 2;
+}
+/* El panel del asistente sigue abierto al cambiar de pantalla: por encima de la barra y el menú. */
+::view-transition-group(asistente) {
+  z-index: 3;
 }
 
 @media (prefers-reduced-motion: reduce) {

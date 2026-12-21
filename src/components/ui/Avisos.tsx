@@ -34,7 +34,8 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-4 z-[60] flex flex-col items-center gap-2 sm:right-4 sm:left-auto sm:items-end"
+        // El botón y el panel del asistente ocupan la misma esquina: los avisos se apartan.
+        className="pointer-events-none fixed inset-x-4 bottom-4 z-[60] flex flex-col items-center gap-2 in-data-[asistente=abierto]:bottom-28 in-data-[asistente=boton]:bottom-24 sm:right-4 sm:left-auto sm:items-end lg:in-data-[asistente=abierto]:right-[456px] lg:in-data-[asistente=abierto]:bottom-4"
       >
         {avisos.map((a) => (
           <div
