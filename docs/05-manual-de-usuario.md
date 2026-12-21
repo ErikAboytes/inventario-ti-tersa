@@ -205,7 +205,28 @@ Nadie puede desactivarse ni quitarse el rol a sí mismo, y el sistema no permite
 
 ---
 
-## 11. Preguntas frecuentes
+## 11. Consultas (chatbot, solo Administrador)
+
+> En prueba: aparece en el menú solo donde el equipo de TI lo activó.
+
+**Consultas** responde preguntas del inventario escritas en español: «¿cuántas laptops hay en stock en Tijuana?»,
+«¿qué contratos vencen en los próximos 90 días?». Solo consulta; no cambia nada.
+
+1. Escribe la pregunta y toca **Preguntar** (en computadora también con Enter), o elige un ejemplo.
+2. Revisa el renglón **Entendí**: son los filtros que se usaron. Si no es lo que preguntaste, la cifra tampoco lo es.
+3. Lee los avisos en naranja: dicen qué equipos no se contaron por falta de datos.
+4. **Ver en Inventario** abre la lista con esos filtros para comprobar la cifra.
+
+- Puedes seguir la conversación: después de una respuesta, «¿y en Mexicali?» conserva los demás filtros.
+  **Nueva consulta** empieza de cero.
+- **No escribas nombres, correos ni series.** La pregunta se envía a Google. Para una persona o un equipo concreto usa
+  el buscador.
+- Si la respuesta está mal, toca **Reportar respuesta**. Se guarda la pregunta para corregirlo.
+- Hay un límite de preguntas por día. Las consultas se borran al recargar la página o cerrar sesión.
+
+---
+
+## 12. Preguntas frecuentes
 
 **No veo el botón para editar o entregar.** Tu rol es Lector. Pide el cambio a un Administrador.
 

@@ -102,3 +102,20 @@ export function mensajeDeError(error: unknown): string {
   if (/fetch|network/i.test(texto)) return 'No hay conexión con el servidor. Inténtalo de nuevo.'
   return 'Ocurrió un error inesperado. Inténtalo de nuevo.'
 }
+
+/**
+ * Mensaje de un error de Edge Function: responde { error } ya redactado y supabase-js lo deja dentro de la
+ * respuesta.
+ * Si no hay cuerpo legible (sin red, función caída), se usa el mensaje general.
+ */
+export async function mensajeDeFuncion(error: unknown): Promise<string> {
+  const respuesta = (error as { context?: Response } | null)?.context
+  if (respuesta && typeof respuesta.json === 'function') {
+    const cuerpo = await respuesta
+      .clone()
+      .json()
+      .catch(() => null)
+    if (typeof cuerpo?.error === 'string') return cuerpo.error
+  }
+  return mensajeDeError(error)
+}

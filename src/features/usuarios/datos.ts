@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { mensajeDeError } from '@/lib/errores'
+import { mensajeDeFuncion } from '@/lib/errores'
 import { supabase, type Rol } from '@/lib/supabase'
 import type { Database } from '@/types/database'
 
@@ -25,22 +25,6 @@ export function useUsuarios() {
       return (data ?? []) as Usuario[]
     },
   })
-}
-
-/**
- * La función responde { error } con un mensaje ya redactado; supabase-js lo deja dentro de la respuesta.
- * Si no hay cuerpo legible (sin red, función caída), se usa el mensaje general.
- */
-async function mensajeDeFuncion(error: unknown): Promise<string> {
-  const respuesta = (error as { context?: Response } | null)?.context
-  if (respuesta && typeof respuesta.json === 'function') {
-    const cuerpo = await respuesta
-      .clone()
-      .json()
-      .catch(() => null)
-    if (typeof cuerpo?.error === 'string') return cuerpo.error
-  }
-  return mensajeDeError(error)
 }
 
 export function useAdministrarUsuario() {

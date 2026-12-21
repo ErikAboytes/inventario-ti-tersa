@@ -4,15 +4,15 @@ Un chat que responde preguntas sobre el inventario en español («¿cuántas lap
 consulta: no modifica nada.
 
 **Estado:** en desarrollo. Están el intérprete de preguntas, los filtros de Inventario, las consultas en la base y la
-Edge Function. Todavía no hay pantalla y no está en producción.
+Edge Function y la pantalla, que solo aparece donde se activa. No está en producción.
 
 | Etapa | Qué entrega | Estado |
 | --- | --- | --- |
 | 1 | Intérprete de preguntas y medición de la IA | Listo |
 | 2 | Filtros de marca, ciudad y RAM en Inventario | Listo |
 | 3 | Consultas en la base, registro de uso y límites | Código listo; la migración se aplica por entorno |
-| 4 | Edge Function `chat-inventario` | Código listo; se instala por entorno ([§ 6](#6-edge-function)) |
-| 5 | Pantalla, diseñada antes en el [doc 04](04-diseno-ui-ux.md) | Pendiente |
+| 4 | Edge Function `chat-inventario` | Instalada en desarrollo el 15/12/2026; producción pendiente ([§ 6](#6-edge-function)) |
+| 5 | Pantalla, diseñada antes en el [doc 04](04-diseno-ui-ux.md#p-32--consultas-chatbot) (P-32) | Código listo; se enciende con `VITE_CHAT_ACTIVO=si` ([§ 6](#pantalla)) |
 | 6 | Piloto en desarrollo con Administradores | Pendiente |
 
 ## 1. Cómo funciona
@@ -80,7 +80,7 @@ de un colaborador registrado, no la envía: responde que eso lo encuentra el **b
 también forman el nombre de una ubicación, empresa o marca no cuentan («Plaza López Mateos» no es una persona).
 
 No atrapa todo: un nombre o un apellido sueltos no se distinguen de cualquier otra palabra y pueden pasar. Por eso
-la pantalla llevará un aviso.
+la pantalla lleva un aviso fijo que lo dice.
 
 **Antes del piloto** hace falta el visto bueno de la empresa para usar el plan gratuito.
 
@@ -98,6 +98,8 @@ la pantalla llevará un aviso.
 | `…/privacidad.ts` | Lo que no se envía a la IA |
 | `…/resolver.ts` | Relaciona «Tijuana» o «HP» con los catálogos; ofrece opciones si hay varias |
 | `…/respuestas.ts` | Plantillas: texto, filtros entendidos, tabla, avisos y enlace a Inventario |
+| `src/features/consultas/` | La pantalla: `registro.ts` guarda las tarjetas, `PaginaConsultas.tsx` las muestra |
+| `e2e/consultas.spec.ts` | Pruebas de la pantalla con la función simulada; no gastan cuota |
 | `supabase/functions/_shared/origenes.ts` | Orígenes y CORS, compartidos con `admin-usuarios` |
 | `supabase/migrations/20261215120000_chatbot_consultas.sql` | Consultas, límite diario, uso y reportes |
 | `supabase/tests/chatbot.sql` | Pruebas de lo anterior |
@@ -179,6 +181,21 @@ responde a Administradores.
 | `ORIGENES_PERMITIDOS` | Sitios que pueden usarla, como en `admin-usuarios` | Cualquiera |
 
 El día se cuenta con la hora de Tijuana. Las preguntas que van al buscador y las opciones elegidas no cuentan.
+
+### Pantalla
+
+`/consultas` (código en `src/features/consultas/`). Tiene su propio interruptor, que se lee **al construir el sitio**:
+
+| Variable | Dónde | Efecto |
+| --- | --- | --- |
+| `VITE_CHAT_ACTIVO=si` | Netlify (desarrollo) o `.env.local` | Muestra «Consultas» en el menú de los Administradores |
+| `PUBLICAR_CHAT_ACTIVO=si` | Al ejecutar `despliegue/publicar.sh` (producción) | Lo mismo en producción. Sin ella se publica apagado, aunque `.env.local` diga otra cosa |
+
+Sin la variable, la ruta da «página no encontrada». En Netlify hay que volver a desplegar después de cambiarla. Es
+independiente de `CHAT_ACTIVO`: si la pantalla está encendida y la función apagada, la página lo avisa y deshabilita
+el campo.
+
+Las preguntas y respuestas viven en la memoria del navegador: se borran al recargar o cerrar sesión.
 
 ### Instalar en desarrollo (Supabase «Tersa»)
 

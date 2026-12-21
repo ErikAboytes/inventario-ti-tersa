@@ -245,7 +245,8 @@ se hacen en el servidor según el runbook [07 — Operación](docs/07-operacion.
 
 Netlify compila `main` con `npm run build` y publica `dist/` (ver [netlify.toml](netlify.toml)). Cada PR genera una
 vista previa. Las rutas de la app se resuelven con `public/_redirects`, así que recargar cualquier página funciona.
-Variables en Netlify: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y, opcionalmente, `VITE_URL_PUBLICA`.
+Variables en Netlify: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y, opcionalmente, `VITE_URL_PUBLICA` y
+`VITE_CHAT_ACTIVO=si` (pantalla del [chatbot](docs/08-chatbot.md#pantalla)).
 Lo que se fusiona a `main` **no** llega solo a producción: hay que publicarlo con `publicar.sh`.
 
 ## Operación

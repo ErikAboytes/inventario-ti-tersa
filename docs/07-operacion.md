@@ -133,6 +133,8 @@ nano ~/supabase-project/.env        # agregar GEMINI_API_KEY=… y CHAT_ACTIVO=s
 cd ~/supabase-project && docker compose up -d functions
 ```
 
+La pantalla se enciende aparte, publicando con `PUBLICAR_CHAT_ACTIVO=si` ([doc 08 § 6](08-chatbot.md#pantalla)).
+
 Para apagarlo: `CHAT_ACTIVO=no` en el `.env` y `docker compose up -d functions`. Las demás variables
 (`CHAT_MODELO`, límites) están en el [doc 08 § 6](08-chatbot.md#configuración).
 

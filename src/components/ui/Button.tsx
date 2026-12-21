@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, Ref } from 'react'
 
 type Variante = 'primario' | 'secundario' | 'fantasma' | 'peligro'
 
@@ -10,7 +10,10 @@ const VARIANTE: Record<Variante, string> = {
   peligro: 'bg-no-localizado text-white hover:brightness-90',
 }
 
-type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variante?: Variante }
+type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variante?: Variante
+  ref?: Ref<HTMLButtonElement>
+}
 
 export function Button({ variante = 'primario', className, type = 'button', ...props }: Props) {
   return (
