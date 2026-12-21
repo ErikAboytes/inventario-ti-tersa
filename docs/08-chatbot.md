@@ -4,7 +4,7 @@ Un chat que responde preguntas sobre el inventario en español («¿cuántas lap
 consulta: no modifica nada.
 
 **Estado:** en desarrollo. Están el intérprete de preguntas, los filtros de Inventario, las consultas en la base y la
-Edge Function y la pantalla, que solo aparece donde se activa. No está en producción.
+Edge Function y el panel desplegable, que solo aparece donde se activa. No está en producción.
 
 | Etapa | Qué entrega | Estado |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Edge Function y la pantalla, que solo aparece donde se activa. No está en produ
 | 2 | Filtros de marca, ciudad y RAM en Inventario | Listo |
 | 3 | Consultas en la base, registro de uso y límites | Código listo; la migración se aplica por entorno |
 | 4 | Edge Function `chat-inventario` | Instalada en desarrollo el 15/12/2026; producción pendiente ([§ 6](#6-edge-function)) |
-| 5 | Pantalla, diseñada antes en el [doc 04](04-diseno-ui-ux.md#p-32--consultas-chatbot) (P-32) | Código listo; se enciende con `VITE_CHAT_ACTIVO=si` ([§ 6](#pantalla)) |
+| 5 | Asistente desplegable desde cualquier pantalla ([doc 04](04-diseno-ui-ux.md#p-32--asistente-de-consultas-chatbot), P-32) | Código listo; se enciende con `VITE_CHAT_ACTIVO=si` ([§ 6](#panel-del-asistente)) |
 | 6 | Piloto en desarrollo con Administradores | Pendiente |
 
 ## 1. Cómo funciona
@@ -80,7 +80,7 @@ de un colaborador registrado, no la envía: responde que eso lo encuentra el **b
 también forman el nombre de una ubicación, empresa o marca no cuentan («Plaza López Mateos» no es una persona).
 
 No atrapa todo: un nombre o un apellido sueltos no se distinguen de cualquier otra palabra y pueden pasar. Por eso
-la pantalla lleva un aviso fijo que lo dice.
+el panel lleva un aviso fijo que lo dice.
 
 **Antes del piloto** hace falta el visto bueno de la empresa para usar el plan gratuito.
 
@@ -98,8 +98,8 @@ la pantalla lleva un aviso fijo que lo dice.
 | `…/privacidad.ts` | Lo que no se envía a la IA |
 | `…/resolver.ts` | Relaciona «Tijuana» o «HP» con los catálogos; ofrece opciones si hay varias |
 | `…/respuestas.ts` | Plantillas: texto, filtros entendidos, tabla, avisos y enlace a Inventario |
-| `src/features/consultas/` | La pantalla: `registro.ts` guarda las tarjetas, `PaginaConsultas.tsx` las muestra |
-| `e2e/consultas.spec.ts` | Pruebas de la pantalla con la función simulada; no gastan cuota |
+| `src/features/consultas/` | El panel: `Asistente.tsx` es el botón flotante, `PanelAsistente.tsx` la conversación y `registro.ts` lo que se conserva al cambiar de pantalla |
+| `e2e/consultas.spec.ts` | Pruebas del panel con la función simulada; no gastan cuota |
 | `supabase/functions/_shared/origenes.ts` | Orígenes y CORS, compartidos con `admin-usuarios` |
 | `supabase/migrations/20261215120000_chatbot_consultas.sql` | Consultas, límite diario, uso y reportes |
 | `supabase/tests/chatbot.sql` | Pruebas de lo anterior |
@@ -182,17 +182,18 @@ responde a Administradores.
 
 El día se cuenta con la hora de Tijuana. Las preguntas que van al buscador y las opciones elegidas no cuentan.
 
-### Pantalla
+### Panel del asistente
 
-`/consultas` (código en `src/features/consultas/`). Tiene su propio interruptor, que se lee **al construir el sitio**:
+Botón flotante y panel lateral en todas las pantallas con menú (código en `src/features/consultas/`). Tiene su propio
+interruptor, que se lee **al construir el sitio**:
 
 | Variable | Dónde | Efecto |
 | --- | --- | --- |
-| `VITE_CHAT_ACTIVO=si` | Netlify (desarrollo) o `.env.local` | Muestra «Consultas» en el menú de los Administradores |
+| `VITE_CHAT_ACTIVO=si` | Netlify (desarrollo) o `.env.local` | Muestra el botón del asistente a los Administradores |
 | `PUBLICAR_CHAT_ACTIVO=si` | Al ejecutar `despliegue/publicar.sh` (producción) | Lo mismo en producción. Sin ella se publica apagado, aunque `.env.local` diga otra cosa |
 
-Sin la variable, la ruta da «página no encontrada». En Netlify hay que volver a desplegar después de cambiarla. Es
-independiente de `CHAT_ACTIVO`: si la pantalla está encendida y la función apagada, la página lo avisa y deshabilita
+Sin la variable, el asistente no aparece. En Netlify hay que volver a desplegar después de cambiarla. Es
+independiente de `CHAT_ACTIVO`: si el panel está encendido y la función apagada, el panel lo avisa y deshabilita
 el campo.
 
 Las preguntas y respuestas viven en la memoria del navegador: se borran al recargar o cerrar sesión.

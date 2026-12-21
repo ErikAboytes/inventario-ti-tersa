@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
-import { vaciarConsultas } from '@/features/consultas/registro'
+import { reiniciarAsistente } from '@/features/consultas/registro'
 import { supabase } from '@/lib/supabase'
 import { AuthContext, type EstadoAuth } from './contexto'
 
@@ -20,7 +20,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (evento === 'PASSWORD_RECOVERY') setRecuperando(true)
       if (evento === 'SIGNED_OUT') {
         queryClient.clear()
-        vaciarConsultas()
+        reiniciarAsistente()
       }
       setSession(nueva)
     })

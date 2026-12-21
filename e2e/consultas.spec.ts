@@ -48,7 +48,7 @@ const opciones = {
 }
 
 /** Entra con una sesión inventada y responde las preguntas en el orden dado. */
-async function abrir(page: Page, respuestas: (object | 'sin red' | { http: number; error: string })[]) {
+async function entrar(page: Page, respuestas: (object | 'sin red' | { http: number; error: string })[], rol = 'admin') {
   const cuerpos: unknown[] = []
   const usuario = { id: USUARIO, email: 'admin@ejemplo.test', aud: 'authenticated', role: 'authenticated' }
   await page.route(/\/(auth|rest|functions)\/v1\//, async (ruta) => {
@@ -65,7 +65,7 @@ async function abrir(page: Page, respuestas: (object | 'sin red' | { http: numbe
         user: usuario,
       })
     if (url.includes('/rest/v1/perfiles'))
-      return json({ ...usuario, nombre: 'Administrador de Prueba', rol: 'admin', activo: true })
+      return json({ ...usuario, nombre: 'Administrador de Prueba', rol, activo: true })
     if (url.includes('/functions/v1/chat-inventario')) {
       cuerpos.push(ruta.request().postDataJSON())
       const r = respuestas.shift()
@@ -75,13 +75,22 @@ async function abrir(page: Page, respuestas: (object | 'sin red' | { http: numbe
     if (url.includes('/rest/v1/chat_reportes')) return ruta.fulfill({ status: 201, headers: CORS })
     return json([])
   })
-  await page.goto('/login?siguiente=/consultas')
+  await page.goto('/login?siguiente=/equipos')
   await page.getByLabel('Correo').fill('admin@ejemplo.test')
   await page.getByLabel('Contraseña', { exact: true }).fill('contrasena-inventada')
   await page.getByRole('button', { name: /iniciar sesión|entrar/i }).click()
-  await expect(page.getByRole('heading', { name: 'Consultas', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Inventario', level: 1 })).toBeVisible()
   return cuerpos
 }
+/** Además, despliega el asistente. */
+async function abrir(...datos: Parameters<typeof entrar>) {
+  const cuerpos = await entrar(...datos)
+  await boton(datos[0]).click()
+  await expect(panel(datos[0])).toBeVisible()
+  return cuerpos
+}
+const boton = (page: Page) => page.getByRole('button', { name: /^Abrir asistente/ })
+const panel = (page: Page) => page.getByRole('dialog', { name: 'Asistente' })
 
 const campo = (page: Page) => page.getByRole('textbox', { name: 'Pregunta' })
 async function preguntar(page: Page, texto: string) {
@@ -95,25 +104,50 @@ async function sinFallasDeAccesibilidad(page: Page) {
 const sinDesborde = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
 
-test('ejemplo, seguimiento y enlace a Inventario', async ({ page }) => {
+test('ejemplo, seguimiento y enlace a Inventario', async ({ page, isMobile }) => {
   const cuerpos = await abrir(page, [cifra, lista])
   await sinFallasDeAccesibilidad(page)
   await expect(campo(page)).toBeInViewport()
   await page.getByRole('button', { name: '¿Cuántas laptops hay en stock en Tijuana?' }).click()
   await expect(page.getByRole('article')).toContainText('Hay 24 laptops.')
   await preguntar(page, '¿cuáles son?')
-  const tarjeta = page.getByRole('article', { name: '¿cuáles son?' })
-  await expect(tarjeta.getByRole('link', { name: 'PRB0000000' })).toBeInViewport()
+  const mensaje = page.getByRole('article', { name: '¿cuáles son?' })
+  await expect(mensaje.getByRole('link', { name: 'PRB0000000' })).toBeInViewport()
   expect(cuerpos[1]).toEqual({ pregunta: '¿cuáles son?', anterior: interpretacion })
   await sinFallasDeAccesibilidad(page)
   await sinDesborde(page)
-  // Se conserva al ir a otra pantalla y volver; se borra al recargar.
-  await tarjeta.getByRole('link', { name: 'Ver en Inventario' }).click()
+  // Un enlace navega: en computadora el panel sigue al lado; en el teléfono se cierra para ver la pantalla.
+  await mensaje.getByRole('link', { name: 'Ver en Inventario' }).click()
   await expect(page).toHaveURL(/\/equipos\?categoria=laptop/)
-  await page.goBack()
+  if (isMobile) {
+    await expect(panel(page)).toBeHidden()
+    await boton(page).click()
+  } else await expect(panel(page)).toBeVisible()
   await expect(page.getByRole('article')).toHaveCount(2)
+  // Se borra al recargar.
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Prueba con una de estas' })).toBeVisible()
+  await boton(page).click()
+  await expect(page.getByRole('heading', { name: '¿Qué quieres saber del inventario?' })).toBeVisible()
+})
+
+test('se despliega sobre cualquier pantalla y convive con ella en computadora', async ({ page, isMobile }) => {
+  await entrar(page, [cifra])
+  await sinFallasDeAccesibilidad(page)
+  await sinDesborde(page)
+  await boton(page).click()
+  if (isMobile) {
+    // Sin abrir el teclado, que taparía los ejemplos.
+    await expect(campo(page)).not.toBeFocused()
+  } else {
+    await expect(campo(page)).toBeFocused()
+    await page.getByRole('link', { name: 'Historial' }).click()
+    await expect(page.getByRole('heading', { name: 'Historial', level: 1 })).toBeVisible()
+    await expect(panel(page)).toBeVisible()
+    await campo(page).focus()
+  }
+  await page.keyboard.press('Escape')
+  await expect(panel(page)).toBeHidden()
+  await expect(boton(page)).toBeFocused()
 })
 
 test('opciones, falla de red con reintento y reporte', async ({ page }) => {
@@ -150,4 +184,22 @@ test('apagado', async ({ page }) => {
   await preguntar(page, 'laptops')
   await expect(campo(page)).toBeDisabled()
   await sinFallasDeAccesibilidad(page)
+})
+
+test('un Lector no ve el asistente', async ({ page }) => {
+  await entrar(page, [], 'lector')
+  await expect(boton(page)).toHaveCount(0)
+})
+
+test('en el teléfono, el botón no tapa la barra del paso a paso de entrega', async ({ page, isMobile }) => {
+  test.skip(!isMobile)
+  await entrar(page, [])
+  await expect(boton(page)).toBeVisible()
+  // Navegación interna, para conservar la sesión simulada.
+  await page.evaluate(() => {
+    history.pushState({}, '', '/asignaciones/nueva')
+    dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Inventario')
+  await expect(boton(page)).toBeHidden()
 })

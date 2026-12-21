@@ -8,6 +8,7 @@ import { useAuth } from '@/features/auth/contexto'
 import { BuscadorGlobal } from '@/features/busqueda/BuscadorGlobal'
 import { DialogoEscaner } from '@/features/busqueda/DialogoEscaner'
 import { useIrABusqueda } from '@/features/busqueda/useIrABusqueda'
+import { Asistente } from '@/features/consultas/Asistente'
 import { hayCamara } from '@/lib/escaner'
 import { menuPara, type ElementoMenu } from './navegacion'
 
@@ -36,12 +37,15 @@ export function AppShell() {
         <main
           id="contenido"
           tabIndex={-1}
-          // pb-24: espacio para que una insignia flotante del hosting (Netlify) no tape la paginación.
+          // pb-24: espacio para que el botón del asistente, o una insignia flotante del hosting (Netlify), no tape
+          // la paginación.
           className="min-w-0 flex-1 px-4 pt-6 pb-24 outline-none sm:px-6 lg:px-8"
         >
           <Outlet />
         </main>
       </div>
+      {/* Piloto: solo Administradores, igual que la Edge Function (CHAT_SOLO_ADMIN). */}
+      {perfil?.rol === 'admin' ? <Asistente /> : null}
     </div>
   )
 }

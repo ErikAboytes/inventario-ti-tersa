@@ -22,30 +22,39 @@ const hora = new Intl.DateTimeFormat('es-MX', {
   timeZone: 'America/Tijuana',
 })
 
-/** Una pregunta y su respuesta. */
-export function TarjetaConsulta({ tarjeta: t, ...a }: { tarjeta: Tarjeta } & Acciones) {
+/** Una pregunta (burbuja a la derecha) y su respuesta (a la izquierda). */
+export function Mensaje({ tarjeta: t, ...a }: { tarjeta: Tarjeta } & Acciones) {
   const id = useId()
   return (
     <article
       aria-labelledby={id}
       aria-busy={t.estado === 'cargando'}
-      className="flex flex-col gap-3 rounded-tarjeta border border-borde bg-superficie p-4 sm:p-5"
+      className="flex flex-col gap-3"
     >
-      <div className="flex items-start justify-between gap-4 text-texto-secundario">
-        <h2 id={id} tabIndex={-1} className="min-w-0 break-words whitespace-pre-wrap outline-none">
+      <div className="ml-10 flex flex-col items-end gap-1 self-end">
+        <h3
+          id={id}
+          tabIndex={-1}
+          className="max-w-full rounded-tarjeta rounded-br-sm bg-marca-azul px-4 py-2.5 break-words whitespace-pre-wrap text-white"
+        >
           {t.titulo}
-        </h2>
-        <time dateTime={t.hora.toISOString()} className="shrink-0 text-sm tabular-nums">
+        </h3>
+        <time
+          dateTime={t.hora.toISOString()}
+          className="text-sm text-texto-secundario tabular-nums"
+        >
           {hora.format(t.hora)}
         </time>
       </div>
-      {t.estado === 'cargando' ? (
-        <Esqueleto lenta={t.lenta} />
-      ) : (
-        <div className="flex flex-col gap-3 motion-safe:animate-velo-entrar">
-          <Contenido t={t} {...a} />
-        </div>
-      )}
+      <div className="mr-6 rounded-tarjeta rounded-bl-sm border border-borde bg-superficie p-4">
+        {t.estado === 'cargando' ? (
+          <Esqueleto lenta={t.lenta} />
+        ) : (
+          <div className="flex flex-col gap-3 motion-safe:animate-velo-entrar">
+            <Contenido t={t} {...a} />
+          </div>
+        )}
+      </div>
     </article>
   )
 }
@@ -89,7 +98,7 @@ function Contenido({ t, ...a }: { t: Tarjeta } & Acciones) {
       variante="fantasma"
       onClick={a.alReportar}
       disabled={t.reportada}
-      className="-mx-4 text-texto-secundario sm:ml-auto pointer-coarse:min-h-11"
+      className="-mx-4 text-texto-secundario pointer-coarse:min-h-11"
     >
       {t.reportada ? 'Reportada' : texto}
     </Button>
@@ -161,7 +170,7 @@ function Respondida({
   const vacia = sinResultados(r)
   return (
     <>
-      <p className={clsx('text-xl', vacia && 'font-semibold')}>
+      <p className={clsx('text-lg', vacia && 'font-semibold')}>
         {/* La cifra es lo que se busca: resalta sobre el resto de la frase. */}
         {r.texto.split(/(\d[\d,]*)/).map((parte, i) =>
           i % 2 ? (
@@ -208,7 +217,7 @@ function Respondida({
           Si no es lo que buscabas, cambia un dato y vuelve a preguntar.
         </p>
       ) : null}
-      <Pie>
+      <Pie className={vacia ? undefined : '-mb-2'}>
         {vacia ? (
           <Button variante="secundario" className="pointer-coarse:min-h-11" onClick={alEditar}>
             Editar pregunta
@@ -221,8 +230,8 @@ function Respondida({
   )
 }
 
-const Pie = ({ children }: { children: ReactNode }) => (
-  <div className="flex flex-wrap items-center gap-x-6 gap-y-1">{children}</div>
+const Pie = ({ children, className }: { children: ReactNode; className?: string }) => (
+  <div className={clsx('flex flex-wrap items-center gap-x-6 gap-y-1', className)}>{children}</div>
 )
 
 const Enlace = ({ url, texto }: { url: string; texto: string }) => (

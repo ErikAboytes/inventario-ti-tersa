@@ -19,12 +19,10 @@ import { FichaEquipo, RedirigirQr } from '@/features/equipos/FichaEquipo'
 import { PaginaFormularioEquipo } from '@/features/equipos/FormularioEquipo'
 import { ListaEquipos } from '@/features/equipos/ListaEquipos'
 import { NoEncontrada } from '@/features/errores/NoEncontrada'
-import { PaginaConsultas } from '@/features/consultas/PaginaConsultas'
 import { PaginaHistorial } from '@/features/historial/PaginaHistorial'
 import { Panel } from '@/features/panel/Panel'
 import { PaginaUsuarios } from '@/features/usuarios/PaginaUsuarios'
 import { AppShell } from './AppShell'
-import { CHAT_ACTIVO } from './navegacion'
 
 // Rutas del doc 04 §5.
 export const router = createBrowserRouter([
@@ -62,8 +60,6 @@ export const router = createBrowserRouter([
               { path: 'asignaciones/nueva', element: <AsistenteEntrega /> },
               { path: 'asignaciones/:id/devolucion', element: <PaginaRegistrarDevolucion /> },
               { path: 'admin/usuarios', element: <PaginaUsuarios /> },
-              // Sin el chatbot activo, la ruta no existe (P-90).
-              ...(CHAT_ACTIVO ? [{ path: 'consultas', element: <PaginaConsultas /> }] : []),
             ],
           },
           { path: '*', element: <NoEncontrada dentroDeLaApp /> },

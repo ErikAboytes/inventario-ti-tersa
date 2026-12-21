@@ -7,7 +7,7 @@ import {
   type Solicitud,
 } from './datos'
 
-// Registro de consultas (P-32). Vive en memoria, fuera de React, para que se conserve al cambiar de pantalla
+// Conversación con el asistente (P-32). Vive en memoria, fuera de React, para que se conserve al cambiar de pantalla
 // (incluso con una pregunta en curso) y se borre al recargar o cerrar sesión. No se guarda en el navegador.
 
 export type Tarjeta = {
@@ -30,6 +30,10 @@ export type Tarjeta = {
 }
 
 export type Registro = {
+  /** El panel está desplegado. */
+  abierto: boolean
+  /** Llegó una respuesta con el panel cerrado. */
+  sinLeer: boolean
   tarjetas: Tarjeta[]
   /** Texto del campo; aquí para que una falla de red pueda devolver la pregunta. */
   borrador: string
@@ -46,6 +50,8 @@ export const LENTA_MS = 8_000
 export const ESPERA_MS = 25_000
 
 const VACIO: Registro = {
+  abierto: false,
+  sinLeer: false,
   tarjetas: [],
   borrador: '',
   apagado: false,
@@ -77,17 +83,24 @@ export function useRegistro(): Registro {
 
 export const escribirBorrador = (borrador: string) => cambiar({ borrador })
 
-/** «Nueva consulta» y cierre de sesión: olvida todo, también la pregunta en curso. */
+/** «Nueva conversación»: olvida todo, también la pregunta en curso. */
 export function vaciarConsultas() {
   enCurso?.abort()
   enCurso = null
-  cambiar(VACIO)
+  cambiar({ ...VACIO, abierto: registro.abierto })
 }
 
-/** Al volver a la pantalla se puede intentar de nuevo: quizá ya lo encendieron. */
-export function olvidarBloqueo() {
-  if (registro.apagado || registro.sinPermiso) cambiar({ apagado: false, sinPermiso: false })
+/** Cierre de sesión: además cierra el panel. */
+export function reiniciarAsistente() {
+  vaciarConsultas()
+  cerrarAsistente()
 }
+
+/** Al abrirlo se puede intentar de nuevo aunque estuviera apagado: quizá ya lo encendieron. */
+export const abrirAsistente = () =>
+  cambiar({ abierto: true, sinLeer: false, apagado: false, sinPermiso: false })
+
+export const cerrarAsistente = () => cambiar({ abierto: false })
 
 export const hayEnCurso = (r: Registro) => r.tarjetas.some((t) => t.estado === 'cargando')
 
@@ -161,7 +174,12 @@ async function enviar(id: number, solicitud: Solicitud) {
     const respuesta = await consultar(solicitud, control.signal)
     if (enCurso !== control) return
     cambiarTarjeta(id, { estado: 'lista', respuesta })
-    cambiar({ anuncio: anuncioDe(respuesta), apagado: false, sinPermiso: false })
+    cambiar({
+      anuncio: anuncioDe(respuesta),
+      apagado: false,
+      sinPermiso: false,
+      sinLeer: !registro.abierto,
+    })
   } catch (e) {
     // Se vació el registro mientras respondía.
     if (enCurso !== control) return
@@ -174,6 +192,7 @@ async function enviar(id: number, solicitud: Solicitud) {
       anuncio: error,
       apagado: falla.estado === 503,
       sinPermiso: falla.estado === 403,
+      sinLeer: !registro.abierto,
       ...(devolver ? { borrador: t.pregunta } : {}),
     })
   } finally {

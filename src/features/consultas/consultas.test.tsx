@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AvisosProvider } from '@/components/ui/Avisos'
 import {
@@ -13,14 +13,17 @@ import {
   respuestaMovimientos,
 } from '../../../supabase/functions/chat-inventario/respuestas.ts'
 import type { Interpretacion, Respuesta } from './datos'
-import { PaginaConsultas } from './PaginaConsultas'
+import { Asistente } from './Asistente'
 import {
+  abrirAsistente,
   anuncioDe,
+  cerrarAsistente,
   ESPERA_MS,
   leerRegistro,
   LENTA_MS,
   MAX_TARJETAS,
   preguntar,
+  reiniciarAsistente,
   sinResultados,
   vaciarConsultas,
 } from './registro'
@@ -55,12 +58,18 @@ const fallaHttp = (status: number, error: string) =>
   })
 const cuerpo = (n: number) => m.invoke.mock.calls[n][1].body
 
-function montar() {
+function montar({ abierto = true, activo = true } = {}) {
+  if (abierto) abrirAsistente()
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <AvisosProvider>
         <MemoryRouter>
-          <PaginaConsultas />
+          <button>Botón de la pantalla</button>
+          <Routes>
+            <Route path="/" element={<h1>Panel</h1>} />
+            <Route path="/equipos" element={<h1>Inventario</h1>} />
+          </Routes>
+          <Asistente activo={activo} />
         </MemoryRouter>
       </AvisosProvider>
     </QueryClientProvider>,
@@ -70,7 +79,7 @@ const campo = () => screen.getByRole('textbox', { name: 'Pregunta' })
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vaciarConsultas()
+  reiniciarAsistente()
 })
 afterEach(() => {
   cleanup()
@@ -78,7 +87,73 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('PaginaConsultas', () => {
+describe('Asistente', () => {
+  const boton = () => screen.queryByRole('button', { name: /^Abrir asistente/ })
+
+  it('no existe si el sitio se compiló sin el chatbot', () => {
+    montar({ abierto: false, activo: false })
+    expect(boton()).not.toBeInTheDocument()
+  })
+
+  it('se despliega con el foco en el campo y Escape lo cierra y devuelve el foco', async () => {
+    const u = userEvent.setup()
+    montar({ abierto: false })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await u.click(boton()!)
+    expect(screen.getByRole('dialog', { name: 'Asistente' })).toBeInTheDocument()
+    expect(campo()).toHaveFocus()
+    expect(boton()).not.toBeInTheDocument()
+    await u.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(boton()).toHaveFocus()
+  })
+
+  it('en computadora deja usar la pantalla: ni el clic ni Escape afuera lo cierran', async () => {
+    const u = userEvent.setup()
+    montar()
+    const afuera = screen.getByRole('button', { name: 'Botón de la pantalla' })
+    await u.click(afuera)
+    expect(afuera).toHaveFocus()
+    await u.keyboard('{Escape}')
+    expect(screen.getByRole('dialog', { name: 'Asistente' })).toBeInTheDocument()
+  })
+
+  it('conserva la conversación y el borrador al cerrarlo, y avisa si la respuesta llega cerrado', async () => {
+    const u = userEvent.setup()
+    let responder: (v: unknown) => void = () => {}
+    m.invoke.mockReturnValueOnce(new Promise((ok) => (responder = ok)))
+    montar()
+    await u.type(campo(), 'laptops{Enter}')
+    await u.type(campo(), 'otra')
+    await u.click(screen.getByRole('button', { name: 'Cerrar asistente' }))
+    expect(boton()).toHaveAccessibleName('Abrir asistente')
+    await act(async () => responder({ data: RESPUESTA, error: null }))
+    expect(boton()).toHaveAccessibleName('Abrir asistente, hay una respuesta nueva')
+    await u.click(boton()!)
+    expect(screen.getByText('24')).toBeInTheDocument()
+    expect(campo()).toHaveValue('otra')
+    act(cerrarAsistente)
+    expect(boton()).toHaveAccessibleName('Abrir asistente')
+  })
+
+  it.each([
+    ['en computadora un enlace navega y el panel sigue abierto', true],
+    ['en el teléfono un enlace navega y cierra el panel', false],
+  ])('%s', async (_, computadora) => {
+    vi.stubGlobal('matchMedia', (consulta: string) => ({
+      matches: consulta === '(min-width: 64rem)' && computadora,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+    const u = userEvent.setup()
+    responde(RESPUESTA)
+    montar()
+    await u.type(campo(), 'laptops{Enter}')
+    await u.click(await screen.findByRole('link', { name: 'Ver en Inventario' }))
+    expect(await screen.findByRole('heading', { name: 'Inventario' })).toBeInTheDocument()
+    expect(!!screen.queryByRole('dialog')).toBe(computadora)
+  })
+
   it('Enter envía y muestra cifra, filtros entendidos, aviso y enlace', async () => {
     const u = userEvent.setup()
     responde(RESPUESTA)
@@ -202,20 +277,21 @@ describe('PaginaConsultas', () => {
     expect(campo()).toHaveValue('')
   })
 
-  it('apagado (503) deshabilita el campo; sin permiso (403) muestra P-91', async () => {
+  it('apagado (503) o sin permiso (403) deshabilitan el campo; al reabrir se puede reintentar', async () => {
     const u = userEvent.setup()
     fallaHttp(503, 'El asistente está apagado por ahora.')
-    const v = montar()
+    montar()
     await u.type(campo(), 'laptops{Enter}')
     await waitFor(() => expect(campo()).toBeDisabled())
-    expect(screen.getByText(/Puedes consultar en/)).toBeInTheDocument()
-    v.unmount()
+    expect(screen.getByText(/apagado por ahora\. Puedes consultar en/)).toBeInTheDocument()
 
-    fallaHttp(403, 'Solo Administradores.')
-    montar()
+    act(cerrarAsistente)
+    act(abrirAsistente)
     expect(campo()).toBeEnabled()
+    fallaHttp(403, 'Solo Administradores.')
     await u.type(campo(), 'laptops{Enter}')
-    expect(await screen.findByRole('heading', { name: /no tienes permiso/i })).toBeInTheDocument()
+    expect(await screen.findByText(/Tu cuenta no puede usar el asistente/)).toBeInTheDocument()
+    expect(campo()).toBeDisabled()
   })
 
   it('sin resultados conserva los filtros y permite editar la pregunta', async () => {
@@ -240,18 +316,18 @@ describe('PaginaConsultas', () => {
     expect(m.insert).toHaveBeenCalledWith({ pregunta: 'laptops', interpretacion: STOCK_TJ })
   })
 
-  it('los ejemplos siguen disponibles y Escape los cierra; Nueva consulta empieza de cero', async () => {
+  it('los ejemplos siguen disponibles y Escape los cierra; Nueva conversación empieza de cero', async () => {
     const u = userEvent.setup()
     responde(RESPUESTA)
     responde(RESPUESTA)
     montar()
     await u.click(screen.getByRole('button', { name: 'Equipos no localizados por ubicación' }))
     await screen.findByText('24')
-    await u.click(screen.getByRole('button', { name: 'Ver ejemplos' }))
+    await u.click(screen.getByRole('button', { name: 'Ejemplos' }))
     await u.tab()
     await u.keyboard('{Escape}')
-    expect(screen.getByRole('button', { name: 'Ver ejemplos' })).toHaveFocus()
-    await u.click(screen.getByRole('button', { name: 'Nueva consulta' }))
+    expect(screen.getByRole('button', { name: 'Ejemplos' })).toHaveFocus()
+    await u.click(screen.getByRole('button', { name: 'Nueva conversación' }))
     expect(screen.queryByRole('article')).not.toBeInTheDocument()
     await u.type(campo(), 'otra{Enter}')
     expect(cuerpo(1)).toEqual({ pregunta: 'otra' })

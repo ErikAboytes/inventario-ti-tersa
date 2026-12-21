@@ -2,7 +2,6 @@ import clsx from 'clsx'
 import { Link } from 'react-router'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { ESTADOS, ETIQUETA_ESTADO } from '@/lib/estados'
-import { useEsEscritorio } from '@/lib/useEsEscritorio'
 import type { RespuestaConsulta } from './datos'
 
 type Tabla = NonNullable<RespuestaConsulta['tabla']>
@@ -11,9 +10,8 @@ type Fila = Tabla['filas'][number]
 const MONO = new Set(['Serie', 'Folio', 'Operación'])
 const NUMERO = new Set(['Cantidad', 'Equipos', 'Equipos activos'])
 
-/** Hasta 10 filas, sin orden ni paginación: para eso está Inventario. En el teléfono, tarjetas. */
+/** Hasta 10 filas, sin orden ni paginación: para eso está Inventario. */
 export function TablaRespuesta({ tabla, titulo }: { tabla: Tabla; titulo: string }) {
-  const escritorio = useEsEscritorio()
   const { columnas, filas } = tabla
   // La serie o el folio llevan a su ficha, estén o no en la primera columna.
   const conEnlace = Math.max(
@@ -24,8 +22,8 @@ export function TablaRespuesta({ tabla, titulo }: { tabla: Tabla; titulo: string
     <Celda columna={columnas[i]} texto={f.celdas[i]} url={i === conEnlace ? f.enlace : undefined} />
   )
 
-  // Con dos columnas (los conteos por grupo) la tabla cabe en el teléfono.
-  if (!escritorio && columnas.length > 2)
+  // Solo los conteos por grupo (dos columnas) caben como tabla en el panel.
+  if (columnas.length > 2)
     return (
       <ul aria-label={titulo} className="flex flex-col divide-y divide-borde border-y border-borde">
         {filas.map((f, n) => (
@@ -48,7 +46,7 @@ export function TablaRespuesta({ tabla, titulo }: { tabla: Tabla; titulo: string
 
   return (
     <div className="overflow-x-auto">
-      <table className={clsx('text-left text-sm', columnas.length > 2 ? 'w-full' : 'min-w-72')}>
+      <table className={'w-full text-left text-sm'}>
         <caption className="sr-only">{titulo}</caption>
         <thead className="border-b border-borde text-texto-secundario">
           <tr>
